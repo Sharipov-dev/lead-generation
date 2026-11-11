@@ -1,26 +1,61 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  /* leadscout onboarding palette (design: leadscout landing → onboarding) */
+  --color-ls-night: #1a1220;
+  --color-ls-ink: #1c1520;
+  --color-ls-paper: #ecebe1;
+  --color-ls-surface: #f7f6f0;
+  --color-ls-line: #d9d8cc;
+  --color-ls-rule: #dcdbd0;
+  --color-ls-pill: #cfcfc3;
+  --color-ls-track: #d3d1c5;
+  --color-ls-seg: #dddcd1;
+  --color-ls-sage: #a9ae9f;
+  --color-ls-muted: #645b66;
+  --color-ls-soft: #857b86;
+  --color-ls-plum: #4a2c4f;
+  --color-ls-orchid: #9a6ba3;
+  --color-ls-lilac: #eadcec;
+  --color-ls-disabled: #b7aeb9;
+  --color-ls-switch: #c9c3c9;
+  --color-ls-panel-line: #271e2c;
+  --color-ls-panel-label: #a096a3;
+  --color-ls-panel-faint: #918796;
+  --color-ls-panel-empty: #7a6f7d;
 }
 
+/* Font variables are set by next/font in the root layout (on <html>), so these resolve inline. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-ls: var(--font-inter-tight), system-ui, sans-serif;
+  --font-ls-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  @apply bg-gray-50 font-sans text-gray-900 antialiased;
+}
+
+/* leadscout landing motion (design: leadscout landing → Main) */
+@keyframes ls-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(154, 107, 163, 0.55); }
+  100% { box-shadow: 0 0 0 9px rgba(154, 107, 163, 0); }
+}
+@keyframes ls-feed {
+  from { transform: translateY(0); }
+  to { transform: translateY(-50%); }
+}
+@keyframes ls-reveal {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: none; }
+}
+.ls-live-dot { animation: ls-pulse 1.8s ease-out infinite; }
+.ls-feed { animation: ls-feed 30s linear infinite; }
+@supports (animation-timeline: view()) {
+  .ls-reveal { animation: ls-reveal linear both; animation-timeline: view(); animation-range: entry 0% cover 24%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ls-live-dot, .ls-feed, .ls-reveal { animation: none !important; }
 }
