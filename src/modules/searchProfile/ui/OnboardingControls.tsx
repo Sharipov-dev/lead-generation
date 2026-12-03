@@ -132,7 +132,7 @@ export function Notice({ tone, children }: { tone: keyof typeof noticeTones; chi
   );
 }
 
-/** Big toggle card used for business sizes and outreach channels. */
+/** Big toggle card used for popularity levels and outreach channels. */
 export function SelectCard({
   selected, onClick, icon, title, sub,
 }: { selected: boolean; onClick: () => void; icon: ReactNode; title: string; sub: string }) {

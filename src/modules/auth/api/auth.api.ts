@@ -14,8 +14,8 @@ import type { AuthResult, LoginCredentials } from '../model/types';
 /** Client-side auth flows. Each one signs in with Firebase, then syncs the server session cookie. */
 async function finishSignIn(credential: UserCredential): Promise<AuthResult> {
   const idToken = await credential.user.getIdToken();
-  await createSessionCookie(idToken);
-  return { ok: true };
+  const redirectTo = await createSessionCookie(idToken);
+  return { ok: true, redirectTo };
 }
 
 async function run(flow: () => Promise<UserCredential>): Promise<AuthResult> {

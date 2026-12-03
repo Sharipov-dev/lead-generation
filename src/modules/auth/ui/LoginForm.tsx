@@ -64,7 +64,7 @@ export function LoginForm({ mode }: { mode: AuthMode }) {
       return;
     }
 
-    router.push(ROUTES.dashboard);
+    router.push(result.redirectTo ?? ROUTES.dashboard);
     router.refresh();
   }
 

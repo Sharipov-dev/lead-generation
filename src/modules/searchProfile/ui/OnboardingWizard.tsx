@@ -21,7 +21,7 @@ import { StepClients } from './StepClients';
 import { StepOutreach } from './StepOutreach';
 import { StepServices } from './StepServices';
 import { StepSignals } from './StepSignals';
-import { StepSize } from './StepSize';
+import { StepPopularity } from './StepPopularity';
 import { StepSkipList, type SkipListDraft } from './StepSkipList';
 
 interface OnboardingWizardProps {
@@ -168,7 +168,7 @@ export function OnboardingWizard({ profile, skipListCount }: OnboardingWizardPro
             {screen === 2 && <StepClients draft={draft} update={update} />}
             {screen === 3 && <StepArea draft={draft} update={update} />}
             {screen === 4 && <StepSignals draft={draft} update={update} />}
-            {screen === 5 && <StepSize draft={draft} update={update} />}
+            {screen === 5 && <StepPopularity draft={draft} update={update} />}
             {screen === 6 && <StepOutreach draft={draft} update={update} />}
             {screen === 7 && (
               <StepSkipList

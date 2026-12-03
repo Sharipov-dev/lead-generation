@@ -22,12 +22,11 @@ searchProfiles/{uid}                 one document per user, id = Firebase uid
 | 2 | `industries` | string[] | target business categories |
 | 2 | `pastClients` | string[] | up to 3 names |
 | 2 | `avoid` | string[] | categories to exclude |
-| 3 | `anywhere` | boolean | "Anywhere in Canada" |
-| 3 | `areas` | `{ city, region, radiusKm }[]` | ignored when `anywhere` |
+| 3 | `areas` | `{ city, region, radiusKm }[]` | at least one; no "anywhere in Canada" option |
 | 3 | `languages` | Language[] | English, French, Other |
 | 3 | `languageOther` | string \| null | |
 | 4 | `signals` | `Partial<Record<SignalId, 'must' \| 'nice' \| 'ignore'>>` | projects, mentions, multisite, growing, site, reviews, rating, claimed, replies, booking, ads, new |
-| 5 | `sizes` | BusinessSize[] | solo, small, medium |
+| 5 | `popularity` | PopularityLevel[] | low, medium, high — Google reviews vs. the same niche + city (33rd / 66th percentile); default all three |
 | 5 | `noChains` | boolean | default true |
 | 6 | `channels` | OutreachChannel[] | email, phone, dm |
 | 7 | `skipListFile` | string \| null | Storage path of the uploaded CSV |

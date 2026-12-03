@@ -1,7 +1,7 @@
 import { CITIES, LANGUAGE_OPTIONS } from '../model/catalog';
 import { toggleIn } from '../lib/onboardingDraft';
 import { CloseIcon, PinIcon } from './OnboardingIcons';
-import { Chip, FieldLabel, Legend, SearchPicker, SwitchRow, inputClass, type StepProps } from './OnboardingControls';
+import { Chip, FieldLabel, Legend, SearchPicker, inputClass, type StepProps } from './OnboardingControls';
 
 const DEFAULT_RADIUS_KM = 25;
 
@@ -14,7 +14,7 @@ export function StepArea({ draft, update }: StepProps) {
 
   return (
     <div className="mt-9 flex flex-col gap-6">
-      <div className={draft.anywhere ? 'pointer-events-none opacity-45' : undefined} aria-disabled={draft.anywhere}>
+      <div>
         <FieldLabel htmlFor="ob-area">Cities or neighbourhoods</FieldLabel>
         <SearchPicker
           id="ob-area"
@@ -68,13 +68,6 @@ export function StepArea({ draft, update }: StepProps) {
           </ul>
         )}
       </div>
-
-      <SwitchRow
-        title="Anywhere in Canada"
-        sub="Search the whole country instead of specific areas."
-        checked={draft.anywhere}
-        onChange={(anywhere) => update({ anywhere })}
-      />
 
       <fieldset className="m-0 min-w-0 border-0 p-0">
         <Legend>Languages you work in</Legend>

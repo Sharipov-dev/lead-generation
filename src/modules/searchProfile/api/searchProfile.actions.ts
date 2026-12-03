@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { requireSession } from '@/services/auth/requireSession';
 import { ROUTES } from '@/shared/config/routes';
 import {
-  addExclusions, completeSearchProfile, removeExclusion, saveSearchProfileStep,
+  addExclusions, completeSearchProfile, getSearchProfile, removeExclusion, saveSearchProfileStep,
 } from './searchProfile.api';
 import { parseSkipList } from '../lib/parseSkipList';
 import { exclusionInputSchema, stepInputSchema } from '../model/schema';
@@ -32,6 +32,9 @@ export async function saveStepAction(input: unknown): Promise<ActionResult> {
 
 export async function completeOnboardingAction(): Promise<ActionResult> {
   const user = await requireSession();
+
+  const profile = await getSearchProfile(user.uid);
+  if (!profile?.areas.length) return { ok: false, message: 'Pick at least one area first.' };
 
   await completeSearchProfile(user.uid);
   revalidatePath(ROUTES.onboarding);

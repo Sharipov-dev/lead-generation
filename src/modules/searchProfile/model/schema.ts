@@ -1,8 +1,8 @@
 import { Timestamp } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import {
-  BUSINESS_SIZES, EXCLUSION_SOURCES, LANGUAGES, ONBOARDING_STEPS, OUTREACH_CHANNELS,
-  PRICE_RANGES, SERVICE_IDS, SIGNAL_IDS, SIGNAL_WEIGHTS,
+  EXCLUSION_SOURCES, LANGUAGES, ONBOARDING_STEPS, OUTREACH_CHANNELS,
+  POPULARITY_LEVELS, PRICE_RANGES, SERVICE_IDS, SIGNAL_IDS, SIGNAL_WEIGHTS,
 } from './types';
 
 const searchAreaSchema = z.object({
@@ -15,7 +15,10 @@ const signalMapSchema = z.partialRecord(z.enum(SIGNAL_IDS), z.enum(SIGNAL_WEIGHT
 
 const onboardingStepSchema = z.union(ONBOARDING_STEPS.map((s) => z.literal(s)));
 
-/** Validates the raw Firestore document before mapping. */
+/**
+ * Validates the raw Firestore document before mapping. Older documents may still hold the removed
+ * `anywhere` / `sizes` fields (dropped by `z.object`) and lack `popularity` (defaults to all levels).
+ */
 export const searchProfileDTOSchema = z.object({
   userId: z.string(),
   website: z.string().nullable(),
@@ -27,12 +30,11 @@ export const searchProfileDTOSchema = z.object({
   industries: z.array(z.string()),
   pastClients: z.array(z.string()),
   avoid: z.array(z.string()),
-  anywhere: z.boolean(),
   areas: z.array(searchAreaSchema),
   languages: z.array(z.enum(LANGUAGES)),
   languageOther: z.string().nullable(),
   signals: signalMapSchema,
-  sizes: z.array(z.enum(BUSINESS_SIZES)),
+  popularity: z.array(z.enum(POPULARITY_LEVELS)).default([...POPULARITY_LEVELS]),
   noChains: z.boolean(),
   channels: z.array(z.enum(OUTREACH_CHANNELS)),
   skipListFile: z.string().nullable(),
@@ -64,17 +66,14 @@ const step2Schema = z.object({
   pastClients: z.array(z.string().trim()).max(3).optional(),
   avoid: z.array(z.string().trim().min(1)).optional(),
 });
-const step3Schema = z
-  .object({
-    anywhere: z.boolean(),
-    areas: z.array(searchAreaSchema),
-    languages: z.array(z.enum(LANGUAGES)).min(1, 'Pick a language'),
-    languageOther: z.string().trim().max(100).optional(),
-  })
-  .refine((v) => v.anywhere || v.areas.length > 0, { message: 'Add an area or search anywhere' });
+const step3Schema = z.object({
+  areas: z.array(searchAreaSchema).min(1, 'Add at least one area'),
+  languages: z.array(z.enum(LANGUAGES)).min(1, 'Pick a language'),
+  languageOther: z.string().trim().max(100).optional(),
+});
 const step4Schema = z.object({ signals: signalMapSchema });
 const step5Schema = z.object({
-  sizes: z.array(z.enum(BUSINESS_SIZES)).min(1, 'Pick at least one size'),
+  popularity: z.array(z.enum(POPULARITY_LEVELS)).min(1, 'Pick at least one popularity level'),
   noChains: z.boolean(),
 });
 const step6Schema = z.object({

@@ -1,5 +1,5 @@
 import {
-  CHANNEL_OPTIONS, PRICE_OPTIONS, SERVICE_OPTIONS, SIGNAL_OPTIONS, SIZE_OPTIONS,
+  CHANNEL_OPTIONS, POPULARITY_OPTIONS, PRICE_OPTIONS, SERVICE_OPTIONS, SIGNAL_OPTIONS,
 } from '../model/catalog';
 import { resolveSignals, type OnboardingDraft } from './onboardingDraft';
 import type { OnboardingStep, SignalWeight } from '../model/types';
@@ -40,9 +40,9 @@ function channelTitles(d: OnboardingDraft): string[] {
   return CHANNEL_OPTIONS.filter((c) => d.channels.includes(c.id)).map((c) => c.title);
 }
 
-/** Rows of the live "Your search profile" panel. Size is hidden until the user reaches step 5 (it has defaults). */
-export function profileRows(d: OnboardingDraft, skipCount: number, showSize: boolean): ProfileRow[] {
-  const sizes = SIZE_OPTIONS.filter((z) => d.sizes.includes(z.id)).map((z) => `${z.title} (${z.sub})`);
+/** Rows of the live "Your search profile" panel. Popularity is hidden until the user reaches step 5 (it has defaults). */
+export function profileRows(d: OnboardingDraft, skipCount: number, showPopularity: boolean): ProfileRow[] {
+  const popularity = POPULARITY_OPTIONS.filter((p) => d.popularity.includes(p.id)).map((p) => p.title);
   const languages = d.languages.map((l) => (l === 'Other' ? d.languageOther.trim() || 'Other' : l));
 
   return [
@@ -54,15 +54,15 @@ export function profileRows(d: OnboardingDraft, skipCount: number, showSize: boo
     { label: 'AVOID', value: d.avoid.join(', '), step: 2 },
     {
       label: 'AREA',
-      value: d.anywhere ? 'Anywhere in Canada' : d.areas.map((a) => `${a.city} · ${a.radiusKm} km`).join(', '),
+      value: d.areas.map((a) => `${a.city} · ${a.radiusKm} km`).join(', '),
       step: 3,
     },
     { label: 'LANGUAGES', value: languages.join(', '), step: 3 },
     { label: 'MUST HAVE', value: signalsWith(d, 'must').map((s) => s.label).join(', '), step: 4 },
     { label: 'NICE TO HAVE', value: signalsWith(d, 'nice').map((s) => s.label).join(', '), step: 4 },
     {
-      label: 'SIZE',
-      value: showSize && sizes.length ? sizes.join(', ') + (d.noChains ? ' · no chains' : '') : '',
+      label: 'POPULARITY',
+      value: showPopularity && popularity.length ? popularity.join(', ') + (d.noChains ? ' · no chains' : '') : '',
       step: 5,
     },
     { label: 'OUTREACH', value: channelTitles(d).join(', '), step: 6 },
@@ -70,16 +70,16 @@ export function profileRows(d: OnboardingDraft, skipCount: number, showSize: boo
   ];
 }
 
-function sizePhrase(d: OnboardingDraft): string {
-  const has = (id: string) => d.sizes.some((s) => s === id);
+function popularityPhrase(d: OnboardingDraft): string {
+  const has = (id: string) => d.popularity.some((p) => p === id);
   let phrase: string;
-  if (has('solo') && has('small') && has('medium')) phrase = 'any size';
-  else if (has('small') && has('medium')) phrase = '2 people and up';
-  else if (has('solo') && has('small')) phrase = 'up to 10 people';
-  else if (has('solo') && has('medium')) phrase = 'solo owners or 10+ people';
-  else if (has('solo')) phrase = 'solo owners';
-  else if (has('small')) phrase = '2–10 people';
-  else phrase = '10+ people';
+  if (has('low') && has('medium') && has('high')) phrase = 'any number of reviews';
+  else if (has('low') && has('medium')) phrase = 'not yet well known';
+  else if (has('medium') && has('high')) phrase = 'with a solid number of reviews';
+  else if (has('low') && has('high')) phrase = 'newer or well known';
+  else if (has('low')) phrase = 'newer, with few reviews';
+  else if (has('medium')) phrase = 'with some reviews';
+  else phrase = 'well known, with many reviews';
   return d.noChains ? `independent, ${phrase}` : phrase;
 }
 
@@ -97,9 +97,9 @@ export function profileSummary(d: OnboardingDraft, skipCount: number): SummaryPa
   plain("We'll look for ");
   link(industries.length ? joinList(industries) : 'local businesses', 2, 'industries');
   plain(' in ');
-  link(d.anywhere ? 'anywhere in Canada' : joinList(d.areas.map((a) => a.city)), 3, 'area');
+  link(joinList(d.areas.map((a) => a.city)) || 'your area', 3, 'area');
   plain(' — ');
-  link(sizePhrase(d), 5, 'business size');
+  link(popularityPhrase(d), 5, 'popularity');
   plain('. ');
 
   if (musts.length) {

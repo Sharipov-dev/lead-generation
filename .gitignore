@@ -52,3 +52,6 @@ firebase-debug.log
 
 # playwright MCP screenshots/logs
 /.playwright-mcp/
+
+# Raw Google Places responses for local development (Google content, do not commit)
+/.places-fixtures/

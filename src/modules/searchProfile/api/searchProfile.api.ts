@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/services/firebase/admin';
 import { exclusionDTOSchema, searchProfileDTOSchema } from '../model/schema';
 import { mapExclusion, mapSearchProfile } from '../lib/mapSearchProfile';
+import { POPULARITY_LEVELS } from '../model/types';
 import type { Exclusion, ExclusionInput, SearchProfile, StepInput } from '../model/types';
 
 const COLLECTION = 'searchProfiles';
@@ -30,12 +31,11 @@ function emptyProfile(userId: string) {
     industries: [],
     pastClients: [],
     avoid: [],
-    anywhere: false,
     areas: [],
     languages: ['English'],
     languageOther: null,
     signals: {},
-    sizes: ['small', 'medium'],
+    popularity: [...POPULARITY_LEVELS],
     noChains: true,
     channels: [],
     skipListFile: null,

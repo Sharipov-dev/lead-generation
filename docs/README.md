@@ -46,6 +46,7 @@ When talking to an AI assistant, "design/onboarding" refers to this artifact.
 | [Auth Flow](./architecture/auth-flow.md) | Firebase login, session cookie, proxy, guards |
 | [Data Flow](./architecture/data-flow.md) | Reads, writes, validation, mapping |
 | [Search Profile](./architecture/search-profile.md) | Onboarding data model in Firestore |
+| [Search Pipeline](./architecture/search-pipeline.md) | Lead search queue, worker stages, data model |
 | [Module Pattern](./conventions/module-pattern.md) | How to structure a domain module |
 | [Environment](./infrastructure/environment.md) | Environment variables |
 | [Deployment](./infrastructure/deployment.md) | Vercel + Firebase setup |

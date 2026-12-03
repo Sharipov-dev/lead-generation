@@ -1,7 +1,7 @@
 import { SIGNAL_PRESETS } from '../model/catalog';
-import { ONBOARDING_STEPS, SIGNAL_IDS } from '../model/types';
+import { ONBOARDING_STEPS, POPULARITY_LEVELS, SIGNAL_IDS } from '../model/types';
 import type {
-  BusinessSize, Language, OnboardingStep, OutreachChannel, PriceRange, SearchArea, SearchProfile,
+  Language, OnboardingStep, OutreachChannel, PopularityLevel, PriceRange, SearchArea, SearchProfile,
   ServiceId, SignalId, SignalMap, SignalWeight, StepInput,
 } from '../model/types';
 
@@ -17,12 +17,11 @@ export interface OnboardingDraft {
   industries: string[];
   pastClients: string[];
   avoid: string[];
-  anywhere: boolean;
   areas: SearchArea[];
   languages: Language[];
   languageOther: string;
   signals: SignalMap;
-  sizes: BusinessSize[];
+  popularity: PopularityLevel[];
   noChains: boolean;
   channels: OutreachChannel[];
 }
@@ -39,12 +38,11 @@ export function draftFromProfile(profile: SearchProfile | null): OnboardingDraft
     industries: profile?.industries ?? [],
     pastClients: [past[0] ?? '', past[1] ?? '', past[2] ?? ''],
     avoid: profile?.avoid ?? [],
-    anywhere: profile?.anywhere ?? false,
     areas: profile?.areas ?? [],
     languages: profile?.languages ?? ['English'],
     languageOther: profile?.languageOther ?? '',
     signals: profile?.signals ?? {},
-    sizes: profile?.sizes ?? ['small', 'medium'],
+    popularity: profile?.popularity ?? [...POPULARITY_LEVELS],
     noChains: profile?.noChains ?? true,
     channels: profile?.channels ?? [],
   };
@@ -52,6 +50,8 @@ export function draftFromProfile(profile: SearchProfile | null): OnboardingDraft
 
 export function initialScreen(profile: SearchProfile | null): OnboardingScreen {
   if (!profile) return 1;
+  // Profiles saved with the removed "anywhere in Canada" option have no area: ask for one again.
+  if (profile.currentStep > 3 && !profile.areas.length) return 3;
   return profile.completedAt ? 'final' : profile.currentStep;
 }
 
@@ -99,9 +99,9 @@ export function missingForStep(step: OnboardingStep, d: OnboardingDraft): string
       return d.industries.length ? null : 'Add at least one industry';
     case 3:
       if (!d.languages.length) return 'Pick a language';
-      return d.anywhere || d.areas.length ? null : 'Add an area or search anywhere';
+      return d.areas.length ? null : 'Add at least one area';
     case 5:
-      return d.sizes.length ? null : 'Pick at least one size';
+      return d.popularity.length ? null : 'Pick at least one popularity level';
     case 6:
       return d.channels.length ? null : 'Pick at least one channel';
     default:
@@ -137,7 +137,6 @@ export function stepInput(step: OnboardingStep, d: OnboardingDraft): StepInput {
       return {
         step,
         data: {
-          anywhere: d.anywhere,
           areas: d.areas,
           languages: d.languages,
           languageOther: d.languages.includes('Other') ? d.languageOther.trim() : '',
@@ -146,7 +145,7 @@ export function stepInput(step: OnboardingStep, d: OnboardingDraft): StepInput {
     case 4:
       return { step, data: { signals: resolveSignals(d.services, d.signals) } };
     case 5:
-      return { step, data: { sizes: d.sizes, noChains: d.noChains } };
+      return { step, data: { popularity: d.popularity, noChains: d.noChains } };
     case 6:
       return { step, data: { channels: d.channels } };
     case 7:

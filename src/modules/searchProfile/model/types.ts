@@ -7,12 +7,14 @@ export const SERVICE_IDS = [
 ] as const;
 export const PRICE_RANGES = ['under_500', '500_2k', '2k_5k', '5k_plus', 'retainer'] as const;
 export const LANGUAGES = ['English', 'French', 'Other'] as const;
+// 'replies' stays only so saved profiles still parse; it is no longer offered in onboarding.
 export const SIGNAL_IDS = [
   'projects', 'mentions', 'multisite', 'growing', 'site', 'reviews',
   'rating', 'claimed', 'replies', 'booking', 'ads', 'new',
 ] as const;
 export const SIGNAL_WEIGHTS = ['must', 'nice', 'ignore'] as const;
-export const BUSINESS_SIZES = ['solo', 'small', 'medium'] as const;
+/** Google review count compared with businesses of the same niche in the same city. */
+export const POPULARITY_LEVELS = ['low', 'medium', 'high'] as const;
 export const OUTREACH_CHANNELS = ['email', 'phone', 'dm'] as const;
 export const EXCLUSION_SOURCES = ['csv', 'manual'] as const;
 export const ONBOARDING_STEPS = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -22,7 +24,7 @@ export type PriceRange = (typeof PRICE_RANGES)[number];
 export type Language = (typeof LANGUAGES)[number];
 export type SignalId = (typeof SIGNAL_IDS)[number];
 export type SignalWeight = (typeof SIGNAL_WEIGHTS)[number];
-export type BusinessSize = (typeof BUSINESS_SIZES)[number];
+export type PopularityLevel = (typeof POPULARITY_LEVELS)[number];
 export type OutreachChannel = (typeof OUTREACH_CHANNELS)[number];
 export type ExclusionSource = (typeof EXCLUSION_SOURCES)[number];
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
@@ -50,14 +52,13 @@ export interface SearchProfileDTO {
   pastClients: string[];
   avoid: string[];
   // step 3
-  anywhere: boolean;
   areas: SearchArea[];
   languages: Language[];
   languageOther: string | null;
   // step 4
   signals: SignalMap;
   // step 5
-  sizes: BusinessSize[];
+  popularity: PopularityLevel[];
   noChains: boolean;
   // step 6
   channels: OutreachChannel[];
@@ -113,7 +114,6 @@ export interface Step2Input {
   avoid?: string[];
 }
 export interface Step3Input {
-  anywhere: boolean;
   areas: SearchArea[];
   languages: Language[];
   languageOther?: string;
@@ -122,7 +122,7 @@ export interface Step4Input {
   signals: SignalMap;
 }
 export interface Step5Input {
-  sizes: BusinessSize[];
+  popularity: PopularityLevel[];
   noChains: boolean;
 }
 export interface Step6Input {
