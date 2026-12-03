@@ -18,6 +18,7 @@ These are public by design. They identify the project; they do not grant data ac
 | `FIREBASE_PROJECT_ID` | service account JSON → `project_id` |
 | `FIREBASE_CLIENT_EMAIL` | service account JSON → `client_email` |
 | `FIREBASE_PRIVATE_KEY` | service account JSON → `private_key` (keep `\n` sequences; the loader restores newlines) |
+| `LEAD_API_URL` | base URL of the lead API (NestJS, repo `lead-generation-clean`), e.g. `http://localhost:3001` locally |
 
 Get the service account: Firebase Console → Project settings → Service accounts → *Generate new private key*. Never commit the JSON.
 
