@@ -36,20 +36,23 @@ Dependency direction is strictly downwards: `app → widgets → modules → ser
 
 ### `modules/` — Domain
 - `auth/`: login form, Firebase client auth flows, session cookie sync.
-- `lead/`: Firestore reads (`lead.api.ts`), server actions (`lead.actions.ts`), schemas, mapper, table and capture form.
+- `lead/`: legacy manual leads in Firestore (`lead.api.ts`, `lead.actions.ts`); no page uses it any more.
+- `searchProfile/`: 7-step onboarding; reads and writes `/search-profile` on the lead API.
+- `search/`: search runs on the lead API (`/search-runs`): Scanning screen, lead table, dashboard list and quota.
 - Modules never import each other.
 
 ### `services/` — Infrastructure
 - `firebase/client.ts`: Web SDK, auth only.
 - `firebase/admin.ts`: Admin SDK (server-only), lazily initialised.
 - `auth/`: session cookie constants, `getSession()`, `requireSession()`.
+- `api/backend.ts`: server-only client for the lead API (`LEAD_API_URL`), typed errors per status.
 
 ### `shared/` — Cross-cutting
-- `ui/` (Button, Input, Textarea), `config/` (env, routes), `lib/` (formatDate), `hooks/`.
+- `ui/` (Button, Input, Textarea, ScoutFrame), `config/` (env, routes), `lib/` (formatDate), `hooks/`.
 
-## Why Firebase Is "The Backend"
+## Backend
 
-There is no custom API server. Firestore is the database, Firebase Auth issues identities, and the Next.js server (Server Components, Server Actions, Route Handlers running on Vercel) is the only client of the Admin SDK. This keeps all authorization logic in one place (`requireSession`) and lets Firestore rules deny everything else.
+App data (search profile, skip list, search runs) lives in the lead API (NestJS + Postgres, repo `lead-generation-clean`). Firebase Auth issues identities; the Next.js server (Server Components, Server Actions, Route Handlers) is the only client of the API and forwards the user's session cookie (`services/api/backend.ts`). The legacy `lead` module still uses Firestore through the Admin SDK but no page uses it.
 
 ## Scaling Strategy
 

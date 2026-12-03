@@ -42,6 +42,13 @@
 
 The proxy runs on Node (Next 16) but deliberately does not import `firebase-admin`; `services/auth/sessionCookie.ts` keeps the cookie name free of SDK imports for that reason.
 
+## Lead API
+
+The NestJS API's `FirebaseAuthGuard` accepts a Firebase ID token or a session cookie. `services/api/backend.ts`
+sends the request's `__session` cookie as `Authorization: Bearer <cookie>`, so the API sees the same user as
+`requireSession()`. Right after sign-in the cookie is not on the request yet, so `POST /api/auth/session` passes the
+new cookie explicitly (`getSearchProfile({ credential })`) to pick the landing route.
+
 ## Logout
 
 `Header` → `signOut()` (`modules/auth`) → `firebaseSignOut()` + `DELETE /api/auth/session` → redirect to `/login`.

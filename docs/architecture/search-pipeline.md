@@ -1,76 +1,55 @@
 # Search Pipeline (lead search)
 
-How a lead search runs, from the "Find leads" button to a ranked list. Module: `src/modules/search/`.
+How a lead search runs, from "Find my first leads" to the lead table. The work happens in the lead API
+(NestJS, repo `lead-generation-clean`, module `src/modules/search/`); this app starts runs, polls them and shows
+the results. Module: `src/modules/search/`.
 
 ## Flow
 
 ```
-App (Next.js)                     Firestore                       Worker (local Node process)
-startSearchAction() ───────────▶ searches/{id}  status: queued ──▶ claimNextSearch() (transaction)
-Scanning screen ◀── polling ──── status, counts, cost ◀────────── stages report progress
-Leads table ◀─────────────────── candidates/{placeId} ◀────────── addCandidates / updateCandidates
+App (Next.js server)                              Lead API (NestJS)                   
+startSearchRunAction() ── POST /search-runs ────▶ 202, run queued (BullMQ, Redis)
+Scanning screen ──────── GET /search-runs/:id ──▶ status + progress.stage, every 1.5 s
+Lead table ───────────── GET /search-runs/:id/places ▶ delivered places + website summary
+Dashboard ────────────── GET /search-runs, GET /search-runs/quota
 ```
 
-The module has two entry points:
+All calls go from the Next server through `services/api/backend.ts` with the user's session cookie as the bearer
+credential (see [Auth Flow](./auth-flow.md#lead-api)). The browser never calls the API.
 
-- `@/modules/search`: app side (reads with ownership checks, `startSearchAction`).
-- `@/modules/search/queue`: worker side (claim, progress, candidates). It has no Next.js runtime imports, because the
-  worker is a plain Node process (`tsx --conditions=react-server`, the condition that lets `server-only` load).
+## Screens and routes
 
-Firestore is the queue. For now the worker runs on a developer machine (`npm run worker`), so searches only
-progress while it is running. Stages are plain functions, so the runner can later move to Inngest, Cloud Run or similar
-without changing them.
-
-## Stages
-
-| Status | Stage | Source | Cost |
-|---|---|---|---|
-| `queued` | waiting for a worker | — | — |
-| `discovering` | find businesses | Google Places Text Search (minimal field mask) | Places requests |
-| `filtering` | rule filters: skip list, `avoid`, chains, closed, size | candidate data | free |
-| `enriching` | contacts and tech signals | the business's own website | free (bandwidth) |
-| `scoring` | 0–100 score + reason | cheap model; reviews via Place Details only for the top | AI tokens, Places |
-| `drafting` | outreach drafts for the top 10–20 | stronger model | AI tokens |
-| `done` / `failed` | finished; `error` set on failure | — | — |
-
-## Firestore layout
-
-```
-searches/{searchId}                       one per run, owned by `userId`
-  └── candidates/{placeId}                one per business found
-```
-
-### `searches/{searchId}`
-
-| Field | Type | Notes |
+| Route | Screen | Notes |
 |---|---|---|
-| `userId` | string | owner; reads check it |
-| `status` | SearchStatus | see stages |
-| `error` | string \| null | set by `failSearch` |
-| `counts` | `{ found, kept, enriched, scored, drafted }` | absolute values |
-| `cost` | `{ placesRequests, aiInputTokens, aiOutputTokens, usd }` | per-search cost log |
-| `workerId` | string \| null | worker that claimed it |
-| `createdAt`, `startedAt`, `finishedAt`, `updatedAt` | Timestamp | |
+| `ROUTES.searchRun(id)` = `/searches/:id` | Scanning | `ScanningView` polls `getSearchRunAction` while the run is `queued`/`running`; opens the lead table when it ends `done`/`exhausted`; a `failed` run stays here with "Try again". |
+| `ROUTES.searchRunLeads(id)` = `/searches/:id/leads` | Lead table | Redirects back to Scanning while the run is not finished. `exhausted` shows a notice. |
+| `ROUTES.dashboard` | Dashboard | Latest runs (links to Scanning or the lead table), monthly quota, "Find new leads". |
 
-One active search per user (`queued` or a running stage); `createSearch` enforces it in a transaction.
+The onboarding's final step completes the profile, then calls the `startSearch` prop (the page passes
+`startSearchRunAction`) and opens Scanning. Both screens live in the `(search)` route group with the onboarding's
+dark frame (`shared/ui/ScoutFrame`).
 
-### `candidates/{placeId}`
+## Run statuses and stages
 
-| Field | Type | Written by |
-|---|---|---|
-| `placeId`, `name`, `address`, `website`, `types`, `rating`, `reviewCount` | Places data | discovering |
-| `filterReason` | string \| null | filtering (`null` = still in the funnel) |
-| `contact` | `{ emails, phones }` \| null | enriching |
-| `matchedSignals`, `score`, `reason` | string[], 0–100, string | scoring |
-| `emailDraft` | `{ subject, body }` \| null | drafting |
+| `status` | Meaning |
+|---|---|
+| `queued`, `running` | active; only one per user (a second `POST` answers 409, the action then returns the active run) |
+| `done` | delivered the requested number of places |
+| `exhausted` | finished, but the area ran out of matching places |
+| `failed` | stopped with an error |
 
-## Open question: Google Places ToS
+`progress.stage`: `queued → coverage → enrichment → selection → sites → scoring → delivery → done`, plus counters
+(`placesFound`, `candidates`, `sitesAnalyzed`, …). The progress bar maps the stage to a rough percentage
+(`lib/describeRun.ts`); the API does not report one.
 
-Places ToS allows storing only `place_id` indefinitely (lat/lng for 30 days). `name`, `address`, `rating` and the rest
-are Google content. Before launch decide how to handle it: short retention and re-fetch, or show them live
-(Maps link by `place_id`) and keep only our derived fields and website data.
+## Errors
 
-## Indexes
+`backendRequest` throws typed errors: 400 `BackendBadRequestError` (e.g. onboarding not finished),
+401 `BackendUnauthorizedError`, 402 `BackendQuotaError` (monthly quota used up), 404 `BackendNotFoundError`,
+409 `BackendConflictError`, and `BackendUnavailableError` when the API is down or answers with an unexpected body.
+`startSearchRunAction` turns them into `{ ok: false, reason, message }` for the UI.
 
-`firestore.indexes.json`: `searches (userId ASC, createdAt DESC)` for the latest search,
-`searches (status ASC, createdAt ASC)` for the queue.
+## Google Places content
+
+Names, addresses, ratings and Maps links in the lead table are Google Places content served by the API. The app
+renders them and does not store them.

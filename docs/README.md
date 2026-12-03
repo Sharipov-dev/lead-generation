@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-A small lead-generation app: a public landing page collects leads into Firestore; authenticated users review and qualify them on a dashboard.
+A lead-generation app for Canadian local businesses: users describe what they sell in a 7-step onboarding, then search runs find matching businesses (Google Places + their websites) and show them in a lead table. Data lives in our NestJS lead API (repo `lead-generation-clean`, Postgres); Firebase is used for sign-in only. The old manual `lead` module still reads Firestore but is no longer used by any page.
 
 ## Tech Stack
 
@@ -11,7 +11,7 @@ A small lead-generation app: a public landing page collects leads into Firestore
 | Framework | Next.js 16 (App Router, Cache Components) |
 | Language | TypeScript (strict) |
 | Auth | Firebase Authentication + server session cookie |
-| Database | Cloud Firestore via Firebase Admin SDK (server only) |
+| Data | Lead API (NestJS + Postgres), called from the Next server via `services/api/backend.ts` |
 | Mutations | Next.js Server Actions |
 | Styling | Tailwind CSS 4 |
 | Validation | Zod |
@@ -45,8 +45,8 @@ When talking to an AI assistant, "design/onboarding" refers to this artifact.
 | [Folder Structure](./architecture/folder-structure.md) | Where every file goes |
 | [Auth Flow](./architecture/auth-flow.md) | Firebase login, session cookie, proxy, guards |
 | [Data Flow](./architecture/data-flow.md) | Reads, writes, validation, mapping |
-| [Search Profile](./architecture/search-profile.md) | Onboarding data model in Firestore |
-| [Search Pipeline](./architecture/search-pipeline.md) | Lead search queue, worker stages, data model |
+| [Search Profile](./architecture/search-profile.md) | Onboarding data model and its API |
+| [Search Pipeline](./architecture/search-pipeline.md) | Search runs: start, Scanning, lead table |
 | [Module Pattern](./conventions/module-pattern.md) | How to structure a domain module |
 | [Environment](./infrastructure/environment.md) | Environment variables |
 | [Deployment](./infrastructure/deployment.md) | Vercel + Firebase setup |

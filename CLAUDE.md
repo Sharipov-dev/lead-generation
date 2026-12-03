@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Lead Generation app. Next.js 16 App Router (Cache Components on), TypeScript strict, Tailwind CSS 4, Firebase (Auth + Firestore) as the backend, deployed to Vercel.
+Lead Generation app. Next.js 16 App Router (Cache Components on), TypeScript strict, Tailwind CSS 4, Firebase Auth for sign-in, app data in our NestJS lead API (`services/api/backend.ts`, see docs/architecture/search-pipeline.md), deployed to Vercel.
 
 ## Project Rules
 

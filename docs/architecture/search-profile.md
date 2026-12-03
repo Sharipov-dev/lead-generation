@@ -2,14 +2,22 @@
 
 Everything the 7-step onboarding (see [Design](../README.md#design)) collects about a user. Module: `src/modules/searchProfile/`.
 
-## Firestore layout
+## Storage
 
-```
-searchProfiles/{uid}                 one document per user, id = Firebase uid
-  └── exclusions/{id}                businesses to skip (from CSV or pasted list)
-```
+The profile lives in the lead API (NestJS, repo `lead-generation-clean`, Postgres tables `search_profiles` and
+`exclusions`), not in Firestore. The API scopes everything to the signed-in user, identified by the session cookie
+the Next server forwards (see `services/api/backend.ts`).
 
-## `searchProfiles/{uid}` fields
+| Endpoint | Used by |
+|---|---|
+| `GET /search-profile` (404 = no profile yet) | `getSearchProfile()` |
+| `PATCH /search-profile` with `{ step, data }` | `saveSearchProfileStep()` |
+| `POST /search-profile/complete` | `completeSearchProfile()` |
+| `GET /search-profile/exclusions` | `listExclusions()` |
+| `POST /search-profile/exclusions/import` with `{ text, source }` | `importSkipList()` (the API parses one business per line) |
+| `DELETE /search-profile/exclusions/:id` | `removeExclusion()` |
+
+## Profile fields
 
 | Step | Field | Type | Values / notes |
 |---|---|---|---|
@@ -31,35 +39,34 @@ searchProfiles/{uid}                 one document per user, id = Firebase uid
 | 6 | `channels` | OutreachChannel[] | email, phone, dm |
 | 7 | `skipListFile` | string \| null | Storage path of the uploaded CSV |
 | — | `currentStep` | 1..7 | next step to show when resuming |
-| — | `completedAt` | Timestamp \| null | set by `completeSearchProfile` |
-| — | `createdAt`, `updatedAt` | Timestamp | |
+| — | `completedAt` | ISO date \| null | set by `POST /search-profile/complete` |
+| — | `createdAt`, `updatedAt` | ISO date | |
 
-## `exclusions/{id}` fields
+## Exclusion fields
 
 | Field | Type |
 |---|---|
 | `name`, `domain`, `mapsUrl` | string \| null (at least one set) |
 | `source` | `csv` \| `manual` |
-| `createdAt` | Timestamp |
+| `createdAt` | ISO date |
 
 ## API (server-only, `api/searchProfile.api.ts`)
 
-- `getSearchProfile(uid)` → `SearchProfile | null`
-- `saveSearchProfileStep(uid, { step, data })` — creates the document on first call, merges the step's fields, advances `currentStep`
-- `completeSearchProfile(uid)`
-- `listExclusions(uid)`, `addExclusions(uid, items)`, `removeExclusion(uid, id)`
+- `getSearchProfile({ credential? })` → `SearchProfile | null` (`credential` is for the sign-in route, before the cookie is on the request)
+- `saveSearchProfileStep({ step, data })` — the API creates the profile on the first call and advances `currentStep`
+- `completeSearchProfile()`
+- `listExclusions()`, `importSkipList(text, source)`, `removeExclusion(id)`
 
 ## Server actions (`api/searchProfile.actions.ts`)
 
-All call `requireSession()` and act on the signed-in user's own profile.
+All call `requireSession()`; API 4xx messages are returned to the form, 5xx become a generic retry message.
 
-- `saveStepAction({ step, data })` — validated by `stepInputSchema` (discriminated union per step)
+- `saveStepAction({ step, data })` — validated by `stepInputSchema` (discriminated union per step, same as the API)
 - `completeOnboardingAction()`
-- `addSkipListAction(text, source)` — parses one business per line via `parseSkipList`
+- `addSkipListAction(text, source)` — returns how many businesses the API added
 - `removeExclusionAction(id)`
 
 ## Not yet built
 
-- Onboarding pages under `app/(protected)/onboarding/` (route `ROUTES.onboarding` is reserved).
-- CSV upload to Firebase Storage; today only the parsed rows are stored.
-- Scan / leads results — a separate module when the search pipeline exists.
+- CSV file upload (`skipListFile`); today only the parsed rows are stored.
+- Editing a finished profile: `/onboarding` redirects completed users to the dashboard.
