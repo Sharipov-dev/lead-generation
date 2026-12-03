@@ -1,4 +1,3 @@
-import { Timestamp } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import {
   EXCLUSION_SOURCES, LANGUAGES, ONBOARDING_STEPS, OUTREACH_CHANNELS,
@@ -15,11 +14,9 @@ const signalMapSchema = z.partialRecord(z.enum(SIGNAL_IDS), z.enum(SIGNAL_WEIGHT
 
 const onboardingStepSchema = z.union(ONBOARDING_STEPS.map((s) => z.literal(s)));
 
-/**
- * Validates the raw Firestore document before mapping. Older documents may still hold the removed
- * `anywhere` / `sizes` fields (dropped by `z.object`) and lack `popularity` (defaults to all levels).
- */
+/** Validates the lead API's `GET /search-profile` response before mapping. Unknown fields are dropped. */
 export const searchProfileDTOSchema = z.object({
+  id: z.string(),
   userId: z.string(),
   website: z.string().nullable(),
   filledFromSite: z.boolean(),
@@ -34,23 +31,29 @@ export const searchProfileDTOSchema = z.object({
   languages: z.array(z.enum(LANGUAGES)),
   languageOther: z.string().nullable(),
   signals: signalMapSchema,
-  popularity: z.array(z.enum(POPULARITY_LEVELS)).default([...POPULARITY_LEVELS]),
+  popularity: z.array(z.enum(POPULARITY_LEVELS)),
   noChains: z.boolean(),
   channels: z.array(z.enum(OUTREACH_CHANNELS)),
   skipListFile: z.string().nullable(),
   currentStep: onboardingStepSchema,
-  completedAt: z.instanceof(Timestamp).nullable(),
-  createdAt: z.instanceof(Timestamp),
-  updatedAt: z.instanceof(Timestamp),
+  completedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
 });
 
 export const exclusionDTOSchema = z.object({
+  id: z.string(),
   name: z.string().nullable(),
   domain: z.string().nullable(),
   mapsUrl: z.string().nullable(),
   source: z.enum(EXCLUSION_SOURCES),
-  createdAt: z.instanceof(Timestamp),
+  createdAt: z.iso.datetime(),
 });
+
+export const exclusionListDTOSchema = z.array(exclusionDTOSchema);
+
+/** `POST /search-profile/exclusions/import` response. */
+export const addedCountDTOSchema = z.object({ added: z.number().int() });
 
 /** Validates user input per onboarding step. */
 const step1Schema = z.object({
@@ -91,11 +94,8 @@ export const stepInputSchema = z.discriminatedUnion('step', [
   z.object({ step: z.literal(7), data: step7Schema }),
 ]);
 
-export const exclusionInputSchema = z
-  .object({
-    name: z.string().trim().max(200).optional(),
-    domain: z.string().trim().max(200).optional(),
-    mapsUrl: z.url().optional(),
-    source: z.enum(EXCLUSION_SOURCES),
-  })
-  .refine((v) => v.name || v.domain || v.mapsUrl, { message: 'Provide a name, domain or Maps link' });
+/** Pasted text or CSV contents for the skip list; the API parses one business per line. */
+export const skipListInputSchema = z.object({
+  text: z.string().trim().min(1, 'Nothing to add').max(200_000, 'The list is too long'),
+  source: z.enum(EXCLUSION_SOURCES),
+});

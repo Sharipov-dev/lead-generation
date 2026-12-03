@@ -22,12 +22,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Missing idToken' }, { status: 400 });
   }
 
-  let uid: string;
+  let sessionCookie: string;
   try {
-    const sessionCookie = await getAdminAuth().createSessionCookie(idToken, {
+    sessionCookie = await getAdminAuth().createSessionCookie(idToken, {
       expiresIn: SESSION_DURATION_MS,
     });
-    uid = (await getAdminAuth().verifyIdToken(idToken)).uid;
 
     const cookieStore = await cookies();
     cookieStore.set(
@@ -39,17 +38,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
   }
 
-  return NextResponse.json({ ok: true, redirectTo: await landingRouteFor(uid) });
+  return NextResponse.json({ ok: true, redirectTo: await landingRouteFor(sessionCookie) });
 }
 
 /**
  * Where the client should go right after sign-in, so a user who hasn't finished
  * onboarding goes straight there instead of flashing the dashboard shell first.
  * The (protected) layout gate still enforces this; this only picks the first hop.
+ * The new cookie isn't on this request yet, so it is passed to the API explicitly.
  */
-async function landingRouteFor(uid: string): Promise<string> {
+async function landingRouteFor(sessionCookie: string): Promise<string> {
   try {
-    const profile = await getSearchProfile(uid);
+    const profile = await getSearchProfile({ credential: sessionCookie });
     return profile?.completedAt ? ROUTES.dashboard : ROUTES.onboarding;
   } catch {
     return ROUTES.dashboard;

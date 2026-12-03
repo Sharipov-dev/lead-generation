@@ -1,51 +1,77 @@
-import { Timestamp } from 'firebase-admin/firestore';
 import { z } from 'zod';
-import { SEARCH_STATUSES } from './types';
+import { RUN_STAGES, SEARCH_RUN_STATUSES, SITE_STATUSES } from './types';
 
-const countsSchema = z.object({
-  found: z.number().int().min(0),
-  kept: z.number().int().min(0),
-  enriched: z.number().int().min(0),
-  scored: z.number().int().min(0),
-  drafted: z.number().int().min(0),
-});
+/** Validates lead API responses before mapping. Unknown fields are dropped. */
 
-const costSchema = z.object({
-  placesRequests: z.number().int().min(0),
-  aiInputTokens: z.number().int().min(0),
-  aiOutputTokens: z.number().int().min(0),
-  usd: z.number().min(0),
-});
+const count = z.number().int().optional();
 
-/** Validates the raw `searches/{id}` document before mapping. */
-export const searchDTOSchema = z.object({
-  userId: z.string(),
-  status: z.enum(SEARCH_STATUSES),
+export const searchRunDTOSchema = z.object({
+  id: z.string(),
+  status: z.enum(SEARCH_RUN_STATUSES),
+  requested: z.number().int(),
+  delivered: z.number().int(),
+  progress: z.object({
+    stage: z.enum(RUN_STAGES),
+    cellsVisited: count,
+    cellsSwept: count,
+    freeRequests: count,
+    placesFound: count,
+    placesWithData: count,
+    candidates: count,
+    sitesAnalyzed: count,
+    aiScored: count,
+    paidStoppedBy: z.enum(['paid_disabled', 'budget']).optional(),
+    unsupportedNiches: z.array(z.string()).optional(),
+    unknownAreas: z.array(z.string()).optional(),
+  }),
+  costUsd: z.string(),
   error: z.string().nullable(),
-  counts: countsSchema,
-  cost: costSchema,
-  workerId: z.string().nullable(),
-  createdAt: z.instanceof(Timestamp),
-  startedAt: z.instanceof(Timestamp).nullable(),
-  finishedAt: z.instanceof(Timestamp).nullable(),
-  updatedAt: z.instanceof(Timestamp),
+  createdAt: z.iso.datetime(),
+  startedAt: z.iso.datetime().nullable(),
+  finishedAt: z.iso.datetime().nullable(),
 });
 
-/** Validates the raw `searches/{id}/candidates/{placeId}` document before mapping. */
-export const candidateDTOSchema = z.object({
-  placeId: z.string(),
-  name: z.string(),
-  address: z.string().nullable(),
-  website: z.string().nullable(),
-  types: z.array(z.string()),
-  rating: z.number().nullable(),
-  reviewCount: z.number().int().nullable(),
-  filterReason: z.string().nullable(),
-  contact: z.object({ emails: z.array(z.string()), phones: z.array(z.string()) }).nullable(),
-  matchedSignals: z.array(z.string()),
-  score: z.number().min(0).max(100).nullable(),
-  reason: z.string().nullable(),
-  emailDraft: z.object({ subject: z.string(), body: z.string() }).nullable(),
-  createdAt: z.instanceof(Timestamp),
-  updatedAt: z.instanceof(Timestamp),
+export const searchRunListDTOSchema = z.array(searchRunDTOSchema);
+
+const siteSummarySchema = z.object({
+  status: z.enum(SITE_STATUSES),
+  platform: z.string().nullable(),
+  emails: z.array(z.string()),
+  socials: z.record(z.string(), z.string()),
+  bookingTools: z.array(z.string()),
+  adPixels: z.array(z.string()),
+  hasVideo: z.boolean(),
+  mobileReady: z.boolean().nullable(),
+  footerYear: z.number().int().nullable(),
 });
+
+export const foundPlaceSchema = z.object({
+  placeId: z.string(),
+  name: z.string().nullable(),
+  address: z.string().nullable(),
+  lat: z.number().nullable(),
+  lng: z.number().nullable(),
+  primaryType: z.string().nullable(),
+  phone: z.string().nullable(),
+  website: z.string().nullable(),
+  rating: z.number().nullable(),
+  userRatingCount: z.number().int().nullable(),
+  mapsUri: z.string().nullable(),
+  site: siteSummarySchema.nullable(),
+  otherListings: z.array(z.object({ placeId: z.string(), name: z.string().nullable() })),
+});
+
+export const foundPlaceListSchema = z.array(foundPlaceSchema);
+
+export const placeQuotaDTOSchema = z.object({
+  monthlyLimit: z.number().int(),
+  used: z.number().int(),
+  remaining: z.number().int(),
+  periodStart: z.iso.datetime(),
+});
+
+export const startSearchRunInputSchema = z.object({
+  count: z.number().int().min(1).max(100).optional(),
+});
+
+export const runIdSchema = z.uuid();

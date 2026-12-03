@@ -1,17 +1,19 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
+import { startSearchRunAction } from '@/modules/search';
 import { getSearchProfile, listExclusions, OnboardingWizard } from '@/modules/searchProfile';
 import { requireSession } from '@/services/auth/requireSession';
 import { ROUTES } from '@/shared/config/routes';
 
 async function Onboarding() {
-  const user = await requireSession();
-  const [profile, exclusions] = await Promise.all([getSearchProfile(user.uid), listExclusions(user.uid)]);
+  await requireSession();
+  const [profile, exclusions] = await Promise.all([getSearchProfile(), listExclusions()]);
 
   // Mirror of the (protected) layout gate: finished users never see the form again.
   if (profile?.completedAt) redirect(ROUTES.dashboard);
 
-  return <OnboardingWizard profile={profile} skipListCount={exclusions.length} />;
+  // The final step starts the first search (search module), then opens its Scanning screen.
+  return <OnboardingWizard profile={profile} skipListCount={exclusions.length} startSearch={startSearchRunAction} />;
 }
 
 export default function OnboardingPage() {

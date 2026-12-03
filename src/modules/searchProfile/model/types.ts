@@ -1,5 +1,3 @@
-import type { Timestamp } from 'firebase-admin/firestore';
-
 /** Closed lists from the onboarding design (design/onboarding). */
 export const SERVICE_IDS = [
   'construction', 'trades', 'cleaning', 'supplies', 'pro',
@@ -37,8 +35,10 @@ export interface SearchArea {
 
 export type SignalMap = Partial<Record<SignalId, SignalWeight>>;
 
-/** Firestore document `searchProfiles/{uid}`. One profile per user. */
+/** `GET /search-profile` response of the lead API. One profile per user. Dates are ISO strings. */
 export interface SearchProfileDTO {
+  id: string;
+  /** Our user id (`users.id` in the API), not the Firebase uid. */
   userId: string;
   // step 1
   website: string | null;
@@ -66,29 +66,28 @@ export interface SearchProfileDTO {
   skipListFile: string | null;
   // progress
   currentStep: OnboardingStep;
-  completedAt: Timestamp | null;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface SearchProfile extends Omit<SearchProfileDTO, 'completedAt' | 'createdAt' | 'updatedAt'> {
-  id: string;
   completedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
-/** Firestore document `searchProfiles/{uid}/exclusions/{id}` — businesses to skip. */
+/** `GET /search-profile/exclusions` item — a business to skip. */
 export interface ExclusionDTO {
+  id: string;
   name: string | null;
   domain: string | null;
   mapsUrl: string | null;
   source: ExclusionSource;
-  createdAt: Timestamp;
+  createdAt: string;
 }
 
 export interface Exclusion extends Omit<ExclusionDTO, 'createdAt'> {
-  id: string;
   createdAt: Date;
 }
 

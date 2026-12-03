@@ -1,121 +1,103 @@
-import type { Timestamp } from 'firebase-admin/firestore';
+/**
+ * Search runs of the lead API (`/search-runs`). Shapes mirror the API's
+ * `src/modules/search/dto/search-run.response.ts`; dates arrive as ISO strings.
+ */
 
-/** Pipeline stages the worker runs, in order. */
-export const SEARCH_STAGES = ['discovering', 'filtering', 'enriching', 'scoring', 'drafting'] as const;
-export const SEARCH_STATUSES = ['queued', ...SEARCH_STAGES, 'done', 'failed'] as const;
-/** A search in one of these states blocks the user from starting another. */
-export const ACTIVE_SEARCH_STATUSES = ['queued', ...SEARCH_STAGES] as const;
+export const SEARCH_RUN_STATUSES = ['queued', 'running', 'done', 'exhausted', 'failed'] as const;
+/** A run in one of these states blocks the user from starting another (API answers 409). */
+export const ACTIVE_RUN_STATUSES = ['queued', 'running'] as const;
+/** Pipeline stages the API reports in `progress.stage`, in order. */
+export const RUN_STAGES = ['queued', 'coverage', 'enrichment', 'selection', 'sites', 'scoring', 'delivery', 'done'] as const;
+export const SITE_STATUSES = ['ok', 'thin', 'unreachable', 'blocked', 'disallowed'] as const;
 
-export type SearchStage = (typeof SEARCH_STAGES)[number];
-export type SearchStatus = (typeof SEARCH_STATUSES)[number];
+export type SearchRunStatus = (typeof SEARCH_RUN_STATUSES)[number];
+export type RunStage = (typeof RUN_STAGES)[number];
+export type SiteStatus = (typeof SITE_STATUSES)[number];
 
-export interface SearchCounts {
-  /** Businesses returned by discovery. */
-  found: number;
-  /** Left after rule filters. */
-  kept: number;
-  /** Website fetched and parsed. */
-  enriched: number;
-  /** Scored by AI. */
-  scored: number;
-  /** Email drafted. */
-  drafted: number;
+export interface RunProgress {
+  stage: RunStage;
+  cellsVisited?: number;
+  cellsSwept?: number;
+  freeRequests?: number;
+  placesFound?: number;
+  placesWithData?: number;
+  candidates?: number;
+  sitesAnalyzed?: number;
+  aiScored?: number;
+  /** Why paid Places data stopped: disabled on the server, or the per-run budget ran out. */
+  paidStoppedBy?: 'paid_disabled' | 'budget';
+  unsupportedNiches?: string[];
+  unknownAreas?: string[];
 }
 
-export interface SearchCost {
-  placesRequests: number;
-  aiInputTokens: number;
-  aiOutputTokens: number;
-  usd: number;
-}
-
-/** Firestore document `searches/{searchId}`. Created by the app, processed by the worker. */
-export interface SearchDTO {
-  userId: string;
-  status: SearchStatus;
-  error: string | null;
-  counts: SearchCounts;
-  cost: SearchCost;
-  /** Id of the worker process that claimed the search. */
-  workerId: string | null;
-  createdAt: Timestamp;
-  startedAt: Timestamp | null;
-  finishedAt: Timestamp | null;
-  updatedAt: Timestamp;
-}
-
-export interface Search extends Omit<SearchDTO, 'createdAt' | 'startedAt' | 'finishedAt' | 'updatedAt'> {
+export interface SearchRunDTO {
   id: string;
+  status: SearchRunStatus;
+  /** Businesses asked for (capped by the monthly quota). */
+  requested: number;
+  /** Businesses delivered so far. */
+  delivered: number;
+  progress: RunProgress;
+  /** Estimated Google spend, USD, as a decimal string. */
+  costUsd: string;
+  error: string | null;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+export interface SearchRun extends Omit<SearchRunDTO, 'createdAt' | 'startedAt' | 'finishedAt'> {
   createdAt: Date;
   startedAt: Date | null;
   finishedAt: Date | null;
-  updatedAt: Date;
 }
 
-export interface CandidateContact {
+/** What the API learned from the business's own website. */
+export interface SiteSummary {
+  status: SiteStatus;
+  platform: string | null;
   emails: string[];
-  phones: string[];
-}
-
-export interface EmailDraft {
-  subject: string;
-  body: string;
+  socials: Record<string, string>;
+  bookingTools: string[];
+  adPixels: string[];
+  hasVideo: boolean;
+  mobileReady: boolean | null;
+  footerYear: number | null;
 }
 
 /**
- * Firestore document `searches/{searchId}/candidates/{placeId}`.
- *
- * `name`, `address`, `website`, `types`, `rating`, `reviewCount` come from Google Places.
- * Places ToS only allows storing `placeId` long-term; how long we keep these fields
- * must be settled before launch (see docs/architecture/search-pipeline.md).
- * Everything else is derived by us or read from the business's own website.
+ * A business delivered by a run (`GET /search-runs/:id/places`). Name, address, rating etc. are
+ * Google Places content served by the API; the app shows them and does not store them.
  */
-export interface CandidateDTO {
+export interface FoundPlace {
   placeId: string;
-  name: string;
+  name: string | null;
   address: string | null;
+  lat: number | null;
+  lng: number | null;
+  primaryType: string | null;
+  phone: string | null;
   website: string | null;
-  types: string[];
   rating: number | null;
-  reviewCount: number | null;
-  /** Set when a rule filter dropped the business; `null` means it is still in the funnel. */
-  filterReason: string | null;
-  contact: CandidateContact | null;
-  matchedSignals: string[];
-  /** 0–100 AI score. */
-  score: number | null;
-  reason: string | null;
-  emailDraft: EmailDraft | null;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+  userRatingCount: number | null;
+  mapsUri: string | null;
+  site: SiteSummary | null;
+  /** Other Google listings of the same business (e.g. its practitioners). */
+  otherListings: { placeId: string; name: string | null }[];
 }
 
-export interface Candidate extends Omit<CandidateDTO, 'createdAt' | 'updatedAt'> {
-  id: string;
-  createdAt: Date;
-  updatedAt: Date;
+export interface PlaceQuotaDTO {
+  monthlyLimit: number;
+  used: number;
+  remaining: number;
+  periodStart: string;
 }
 
-/** What discovery writes for a newly found business. */
-export type NewCandidate = Pick<
-  CandidateDTO,
-  'placeId' | 'name' | 'address' | 'website' | 'types' | 'rating' | 'reviewCount'
->;
-
-/** What later stages write onto an existing candidate. */
-export type CandidatePatch = { placeId: string } & Partial<
-  Pick<CandidateDTO, 'filterReason' | 'contact' | 'matchedSignals' | 'score' | 'reason' | 'emailDraft'>
->;
-
-/** Progress the worker reports while a search runs. */
-export interface SearchProgress {
-  status?: SearchStage;
-  counts?: Partial<SearchCounts>;
-  cost?: Partial<SearchCost>;
+export interface PlaceQuota extends Omit<PlaceQuotaDTO, 'periodStart'> {
+  periodStart: Date;
 }
 
-/** A search the worker has taken off the queue. */
-export interface ClaimedSearch {
-  id: string;
-  userId: string;
+export interface StartSearchRunInput {
+  /** Businesses to find (1–100); the API defaults to 20 or what is left of the quota. */
+  count?: number;
 }

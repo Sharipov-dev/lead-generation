@@ -4,6 +4,7 @@ export {
 } from './api/searchProfile.actions';
 export { parseSkipList } from './lib/parseSkipList';
 export { OnboardingWizard } from './ui/OnboardingWizard';
+export type { StartSearchResult } from './ui/OnboardingWizard';
 export {
   SERVICE_IDS, PRICE_RANGES, LANGUAGES, SIGNAL_IDS, SIGNAL_WEIGHTS,
   POPULARITY_LEVELS, OUTREACH_CHANNELS, ONBOARDING_STEPS,

@@ -1,13 +1,13 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { BackendError } from '@/services/api/backend';
 import { requireSession } from '@/services/auth/requireSession';
 import { ROUTES } from '@/shared/config/routes';
 import {
-  addExclusions, completeSearchProfile, getSearchProfile, removeExclusion, saveSearchProfileStep,
+  completeSearchProfile, importSkipList, removeExclusion, saveSearchProfileStep,
 } from './searchProfile.api';
-import { parseSkipList } from '../lib/parseSkipList';
-import { exclusionInputSchema, stepInputSchema } from '../model/schema';
+import { skipListInputSchema, stepInputSchema } from '../model/schema';
 import type { ExclusionSource } from '../model/types';
 
 export interface ActionResult {
@@ -15,53 +15,78 @@ export interface ActionResult {
   message?: string;
 }
 
+const RETRY_MESSAGE = 'Could not save. Please try again.';
+
+/** API 4xx messages are written for users (e.g. "Pick at least one area (step 3)"); 5xx are not. */
+function failure(error: unknown): ActionResult {
+  if (error instanceof BackendError && error.status < 500) return { ok: false, message: error.message };
+  if (error instanceof BackendError) return { ok: false, message: RETRY_MESSAGE };
+  throw error;
+}
+
 /** Saves one onboarding step for the signed-in user. `input` is `{ step, data }`. */
 export async function saveStepAction(input: unknown): Promise<ActionResult> {
-  const user = await requireSession();
+  await requireSession();
 
   const parsed = stepInputSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, message: parsed.error.issues[0]?.message ?? 'Invalid input' };
   }
 
-  await saveSearchProfileStep(user.uid, parsed.data);
+  try {
+    await saveSearchProfileStep(parsed.data);
+  } catch (error) {
+    return failure(error);
+  }
   revalidatePath(ROUTES.onboarding);
 
   return { ok: true };
 }
 
 export async function completeOnboardingAction(): Promise<ActionResult> {
-  const user = await requireSession();
+  await requireSession();
 
-  const profile = await getSearchProfile(user.uid);
-  if (!profile?.areas.length) return { ok: false, message: 'Pick at least one area first.' };
-
-  await completeSearchProfile(user.uid);
+  try {
+    await completeSearchProfile();
+  } catch (error) {
+    return failure(error);
+  }
   revalidatePath(ROUTES.onboarding);
   revalidatePath(ROUTES.dashboard);
 
   return { ok: true };
 }
 
-/** Adds businesses to skip from pasted text or CSV contents (one per line). */
-export async function addSkipListAction(text: string, source: ExclusionSource): Promise<ActionResult> {
-  const user = await requireSession();
+export interface SkipListResult extends ActionResult {
+  added: number;
+}
 
-  const items = parseSkipList(text, source).flatMap((item) => {
-    const parsed = exclusionInputSchema.safeParse(item);
-    return parsed.success ? [parsed.data] : [];
-  });
+/** Adds businesses to skip from pasted text or CSV contents (one per line). The API parses the lines. */
+export async function addSkipListAction(text: string, source: ExclusionSource): Promise<SkipListResult> {
+  await requireSession();
 
-  const count = await addExclusions(user.uid, items);
+  const parsed = skipListInputSchema.safeParse({ text, source });
+  if (!parsed.success) return { ok: false, added: 0, message: parsed.error.issues[0]?.message };
+
+  let added: number;
+  try {
+    added = await importSkipList(parsed.data.text, parsed.data.source);
+  } catch (error) {
+    return { ...failure(error), added: 0 };
+  }
   revalidatePath(ROUTES.onboarding);
 
-  return { ok: true, message: `${count} businesses added to your skip list` };
+  return { ok: true, added, message: `${added} businesses added to your skip list` };
 }
 
 export async function removeExclusionAction(id: string): Promise<ActionResult> {
-  const user = await requireSession();
+  await requireSession();
 
-  await removeExclusion(user.uid, id);
+  try {
+    await removeExclusion(id);
+  } catch (error) {
+    return failure(error);
+  }
   revalidatePath(ROUTES.onboarding);
 
   return { ok: true };

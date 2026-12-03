@@ -45,7 +45,7 @@ export function FinalReview({ draft, skipCount, pending, onEdit, onComplete }: F
 
       <div className="mt-8 flex flex-wrap gap-2">
         <button type="button" onClick={onComplete} disabled={pending} className={`${primaryButtonClass} min-h-12 px-[22px] text-sm`}>
-          {pending ? 'Saving…' : 'Find my first leads'}
+          {pending ? 'Starting…' : 'Find my first leads'}
           <ArrowRightIcon size={16} />
         </button>
         <button type="button" onClick={() => onEdit(1)} disabled={pending} className={`${outlineButtonClass} min-h-12 px-5 text-sm`}>

@@ -14,7 +14,7 @@ import { PageShell } from '@/widgets/PageShell';
 async function SessionGate({ children }: { children: React.ReactNode }) {
   const user = await requireSession();
 
-  const profile = await getSearchProfile(user.uid);
+  const profile = await getSearchProfile();
   if (!profile?.completedAt) redirect(ROUTES.onboarding);
 
   return <PageShell email={user.email}>{children}</PageShell>;

@@ -1,92 +1,52 @@
 import 'server-only';
-import { FieldValue } from 'firebase-admin/firestore';
-import { getAdminDb } from '@/services/firebase/admin';
-import { candidateDTOSchema, searchDTOSchema } from '../model/schema';
-import { mapCandidate, mapSearch } from '../lib/mapSearch';
-import { ACTIVE_SEARCH_STATUSES, type Candidate, type Search } from '../model/types';
+import { backendRequest, BackendNotFoundError } from '@/services/api/backend';
+import {
+  foundPlaceListSchema, placeQuotaDTOSchema, runIdSchema, searchRunDTOSchema, searchRunListDTOSchema,
+} from '../model/schema';
+import { mapPlaceQuota, mapSearchRun } from '../lib/mapSearchRun';
+import type { FoundPlace, PlaceQuota, SearchRun, StartSearchRunInput } from '../model/types';
 
-export const SEARCHES = 'searches';
-export const CANDIDATES = 'candidates';
+/**
+ * Search runs live in the lead API (`/search-runs`): it queues the run, does the work and scopes
+ * every read to the signed-in user. Errors are thrown as `BackendError`s; notable ones:
+ * 400 onboarding not finished, 402 monthly quota used up, 409 a run is already active.
+ */
 
-export function searchesRef() {
-  return getAdminDb().collection(SEARCHES);
+/** Queues a run (API answers 202). */
+export async function startSearchRun(input: StartSearchRunInput = {}): Promise<SearchRun> {
+  const dto = await backendRequest('/search-runs', { method: 'POST', body: input, schema: searchRunDTOSchema });
+  return mapSearchRun(dto);
 }
 
-export function candidatesRef(searchId: string) {
-  return searchesRef().doc(searchId).collection(CANDIDATES);
+/** The user's runs, newest first. */
+export async function listSearchRuns(): Promise<SearchRun[]> {
+  const runs = await backendRequest('/search-runs', { schema: searchRunListDTOSchema });
+  return runs.map(mapSearchRun).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }
 
-export class ActiveSearchError extends Error {
-  constructor() {
-    super('A search is already running');
+/** One run with its progress, or null if it doesn't exist or isn't the user's. */
+export async function getSearchRun(runId: string): Promise<SearchRun | null> {
+  if (!runIdSchema.safeParse(runId).success) return null;
+  try {
+    return mapSearchRun(await backendRequest(`/search-runs/${runId}`, { schema: searchRunDTOSchema }));
+  } catch (error) {
+    if (error instanceof BackendNotFoundError) return null;
+    throw error;
   }
 }
 
-/** Queues a new search for the worker. Throws `ActiveSearchError` if the user already has one running. */
-export async function createSearch(userId: string): Promise<string> {
-  const db = getAdminDb();
-  const ref = searchesRef().doc();
-
-  await db.runTransaction(async (tx) => {
-    const active = await tx.get(
-      searchesRef()
-        .where('userId', '==', userId)
-        .where('status', 'in', [...ACTIVE_SEARCH_STATUSES])
-        .limit(1),
-    );
-    if (!active.empty) throw new ActiveSearchError();
-
-    tx.set(ref, {
-      userId,
-      status: 'queued',
-      error: null,
-      counts: { found: 0, kept: 0, enriched: 0, scored: 0, drafted: 0 },
-      cost: { placesRequests: 0, aiInputTokens: 0, aiOutputTokens: 0, usd: 0 },
-      workerId: null,
-      createdAt: FieldValue.serverTimestamp(),
-      startedAt: null,
-      finishedAt: null,
-      updatedAt: FieldValue.serverTimestamp(),
-    });
-  });
-
-  return ref.id;
+/** Businesses the run delivered, with their website summary and other listings. */
+export async function listRunPlaces(runId: string): Promise<FoundPlace[]> {
+  if (!runIdSchema.safeParse(runId).success) return [];
+  try {
+    return await backendRequest(`/search-runs/${runId}/places`, { schema: foundPlaceListSchema });
+  } catch (error) {
+    if (error instanceof BackendNotFoundError) return [];
+    throw error;
+  }
 }
 
-/** Returns the search only if it belongs to `userId`. */
-export async function getSearch(userId: string, searchId: string): Promise<Search | null> {
-  const snapshot = await searchesRef().doc(searchId).get();
-  if (!snapshot.exists) return null;
-
-  const dto = searchDTOSchema.parse(snapshot.data());
-  return dto.userId === userId ? mapSearch(snapshot.id, dto) : null;
-}
-
-export async function getLatestSearch(userId: string): Promise<Search | null> {
-  const snapshot = await searchesRef()
-    .where('userId', '==', userId)
-    .orderBy('createdAt', 'desc')
-    .limit(1)
-    .get();
-  const doc = snapshot.docs[0];
-
-  return doc ? mapSearch(doc.id, searchDTOSchema.parse(doc.data())) : null;
-}
-
-/**
- * Candidates of a search the user owns: kept ones first by score (unscored last),
- * then the ones a filter dropped.
- */
-export async function listCandidates(userId: string, searchId: string): Promise<Candidate[]> {
-  const search = await getSearch(userId, searchId);
-  if (!search) return [];
-
-  const snapshot = await candidatesRef(searchId).get();
-  const candidates = snapshot.docs.map((doc) => mapCandidate(doc.id, candidateDTOSchema.parse(doc.data())));
-
-  return candidates.sort((a, b) => {
-    const dropped = Number(a.filterReason !== null) - Number(b.filterReason !== null);
-    if (dropped !== 0) return dropped;
-    return (b.score ?? -1) - (a.score ?? -1);
-  });
+/** The user's monthly quota of delivered places. */
+export async function getPlaceQuota(): Promise<PlaceQuota> {
+  return mapPlaceQuota(await backendRequest('/search-runs/quota', { schema: placeQuotaDTOSchema }));
 }

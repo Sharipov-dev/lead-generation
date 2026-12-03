@@ -1,9 +1,10 @@
-/** App entry point. The worker imports `@/modules/search/queue` instead. */
-export { getSearch, getLatestSearch, listCandidates } from './api/search.api';
-export { startSearchAction } from './api/search.actions';
-export type { StartSearchResult } from './api/search.actions';
-export { SEARCH_STAGES, SEARCH_STATUSES, ACTIVE_SEARCH_STATUSES } from './model/types';
+/** Search runs from the lead API (`/search-runs`). */
+export { startSearchRun, listSearchRuns, getSearchRun, listRunPlaces, getPlaceQuota } from './api/search.api';
+export { startSearchRunAction, getSearchRunAction } from './api/search.actions';
+export type { StartSearchRunResult } from './api/search.actions';
+export { hasLeads, isActiveRun, joinList } from './lib/describeRun';
+export { SEARCH_RUN_STATUSES, ACTIVE_RUN_STATUSES, RUN_STAGES } from './model/types';
 export type {
-  Search, SearchDTO, SearchStage, SearchStatus, SearchCounts, SearchCost,
-  Candidate, CandidateDTO, CandidateContact, EmailDraft,
+  SearchRun, SearchRunDTO, SearchRunStatus, RunStage, RunProgress, FoundPlace, SiteSummary, PlaceQuota,
+  StartSearchRunInput,
 } from './model/types';

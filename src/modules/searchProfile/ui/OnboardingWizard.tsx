@@ -9,7 +9,6 @@ import {
   draftFromProfile, initialScreen, missingForStep, nextScreen, previousScreen, stepInput,
   type OnboardingDraft, type OnboardingScreen,
 } from '../lib/onboardingDraft';
-import { parseSkipList } from '../lib/parseSkipList';
 import { STEP_COPY } from '../model/catalog';
 import { ONBOARDING_STEPS, type OnboardingStep, type SearchProfile } from '../model/types';
 import { FinalReview } from './FinalReview';
@@ -24,16 +23,21 @@ import { StepSignals } from './StepSignals';
 import { StepPopularity } from './StepPopularity';
 import { StepSkipList, type SkipListDraft } from './StepSkipList';
 
+/** Result of starting the first search; the search module's server action is passed in by the page. */
+export type StartSearchResult = { ok: true; runId: string } | { ok: false; message: string };
+
 interface OnboardingWizardProps {
   profile: SearchProfile | null;
   skipListCount: number;
+  /** Starts a search run once onboarding is complete ("Find my first leads"). */
+  startSearch: () => Promise<StartSearchResult>;
 }
 
 /**
  * The 7-step onboarding plus the review screen. Each "Continue" saves that step via `saveStepAction`,
  * so a user who leaves comes back to `currentStep` with their answers filled in.
  */
-export function OnboardingWizard({ profile, skipListCount }: OnboardingWizardProps) {
+export function OnboardingWizard({ profile, skipListCount, startSearch }: OnboardingWizardProps) {
   const router = useRouter();
   const [screen, setScreen] = useState<OnboardingScreen>(() => initialScreen(profile));
   const [draft, setDraft] = useState<OnboardingDraft>(() => draftFromProfile(profile));
@@ -69,22 +73,30 @@ export function OnboardingWizard({ profile, skipListCount }: OnboardingWizardPro
     });
   }
 
-  async function saveSkipList() {
-    let added = 0;
-    if (skip.file) {
-      await addSkipListAction(skip.file.text, 'csv');
-      added += parseSkipList(skip.file.text, 'csv').length;
+  /** Uploads the CSV and/or pasted list. Returns an error message, or null when everything was saved. */
+  async function saveSkipList(): Promise<string | null> {
+    const uploads = [
+      ...(skip.file ? [{ text: skip.file.text, source: 'csv' as const }] : []),
+      ...(skip.pasted.trim() ? [{ text: skip.pasted, source: 'manual' as const }] : []),
+    ];
+    for (const upload of uploads) {
+      const result = await addSkipListAction(upload.text, upload.source);
+      if (!result.ok) return result.message ?? 'Could not save the skip list. Please try again.';
+      setSkip((s) => ({
+        saved: s.saved + result.added,
+        file: upload.source === 'csv' ? null : s.file,
+        pasted: upload.source === 'manual' ? '' : s.pasted,
+      }));
     }
-    if (skip.pasted.trim()) {
-      await addSkipListAction(skip.pasted, 'manual');
-      added += parseSkipList(skip.pasted, 'manual').length;
-    }
-    setSkip((s) => ({ saved: s.saved + added, file: null, pasted: '' }));
+    return null;
   }
 
   function saveStep(current: OnboardingStep, withSkipList = true) {
     run(async () => {
-      if (current === 7 && withSkipList) await saveSkipList();
+      if (current === 7 && withSkipList) {
+        const skipError = await saveSkipList();
+        if (skipError) return skipError;
+      }
 
       const result = await saveStepAction(stepInput(current, draft));
       if (!result.ok) return result.message ?? 'Could not save. Please try again.';
@@ -104,7 +116,10 @@ export function OnboardingWizard({ profile, skipListCount }: OnboardingWizardPro
       const result = await completeOnboardingAction();
       if (!result.ok) return result.message ?? 'Could not save. Please try again.';
 
-      router.push(ROUTES.dashboard);
+      const search = await startSearch();
+      if (!search.ok) return search.message;
+
+      router.push(ROUTES.searchRun(search.runId));
       return null;
     });
   }
