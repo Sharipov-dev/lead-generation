@@ -84,6 +84,17 @@ export interface FoundPlace {
   site: SiteSummary | null;
   /** Other Google listings of the same business (e.g. its practitioners). */
   otherListings: { placeId: string; name: string | null }[];
+  ai: AiResult | null;
+}
+
+export type AiVerdict = 'fit' | 'maybe' | 'no_fit' | 'unknown';
+
+export interface AiResult {
+  /** 0–100; null when the model could not tell */
+  score: number | null;
+  verdict: AiVerdict;
+  /** why it fits, each grounded in a fact about the place */
+  reasons: string[];
 }
 
 export interface PlaceQuotaDTO {

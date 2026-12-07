@@ -59,6 +59,15 @@ export const foundPlaceSchema = z.object({
   mapsUri: z.string().nullable(),
   site: siteSummarySchema.nullable(),
   otherListings: z.array(z.object({ placeId: z.string(), name: z.string().nullable() })),
+  /** AI scoring result; null (or absent on older APIs) when the AI did not rate the place */
+  ai: z
+    .object({
+      score: z.number().int().min(0).max(100).nullable(),
+      verdict: z.enum(['fit', 'maybe', 'no_fit', 'unknown']),
+      reasons: z.array(z.string()),
+    })
+    .nullable()
+    .default(null),
 });
 
 export const foundPlaceListSchema = z.array(foundPlaceSchema);
