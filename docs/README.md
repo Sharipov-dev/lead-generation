@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-A lead-generation app for Canadian local businesses: users describe what they sell in a 7-step onboarding, then search runs find matching businesses (Google Places + their websites) and show them in a lead table. Data lives in our NestJS lead API (repo `lead-generation-clean`, Postgres); Firebase is used for sign-in only. The old manual `lead` module still reads Firestore but is no longer used by any page.
+A lead-generation app for Canadian local businesses: users describe what they sell in a 7-step onboarding, then search runs find matching businesses (Google Places + their websites) and show them in a lead table. Data lives in our NestJS lead API (repo `lead-generation-clean`, Postgres); Firebase is used for sign-in only.
 
 ## Tech Stack
 
@@ -20,10 +20,10 @@ A lead-generation app for Canadian local businesses: users describe what they se
 ## Architectural Principles
 
 1. **Layered separation** — UI, domain logic, infrastructure and shared utilities live in distinct layers.
-2. **Domain-driven modules** — each domain (`auth`, `lead`) owns its API, actions, model, UI and lib.
-3. **Server-first** — Server Components by default; the browser never talks to Firestore directly.
-4. **Type safety end-to-end** — Zod validates Firestore documents and user input; DTOs are mapped to UI models.
-5. **Explicit authorization** — the Admin SDK bypasses Firestore rules, so every protected read/write calls `requireSession()`.
+2. **Domain-driven modules** — each domain (`auth`, `searchProfile`, `search`) owns its API, actions, model, UI and lib.
+3. **Server-first** — Server Components by default; the browser never calls the lead API, the Next server does.
+4. **Type safety end-to-end** — Zod validates lead API responses and user input; types are inferred from the schemas and DTOs are mapped to UI models.
+5. **Explicit authorization** — every protected page and server action calls `requireSession()`; the lead API scopes data to the signed-in user.
 
 ## Design
 

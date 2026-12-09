@@ -25,7 +25,7 @@
 2. The Firebase Web SDK authenticates and returns a `UserCredential`.
 3. `createSessionCookie(idToken)` posts the ID token to `app/api/auth/session`.
 4. The handler verifies the token with `getAdminAuth().createSessionCookie()` and sets `__session` (httpOnly, `sameSite=lax`, 5 days).
-5. `router.push(ROUTES.dashboard)` + `router.refresh()`.
+5. `router.push(result.redirectTo)` + `router.refresh()`. The handler answers with `redirectTo`: the dashboard, or onboarding until it is completed.
 
 ## Session on the server
 

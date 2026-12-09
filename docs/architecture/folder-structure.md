@@ -3,9 +3,6 @@
 ```
 /
 ├── docs/                      Documentation
-├── firebase.json              Firebase CLI config (Firestore rules + indexes)
-├── firestore.rules            Deny-all client rules
-├── firestore.indexes.json
 ├── next.config.ts
 ├── .env.example
 └── src/
@@ -15,13 +12,23 @@
     │   ├── globals.css        Tailwind 4 import + theme tokens
     │   ├── (public)/
     │   │   ├── layout.tsx
-    │   │   └── page.tsx       Landing + LeadCaptureForm (/)
+    │   │   └── page.tsx       Landing (/), composed from widgets/Landing
     │   ├── (auth)/
-    │   │   └── login/page.tsx
+    │   │   ├── layout.tsx     Frame shared by /login and /signup
+    │   │   ├── login/page.tsx
+    │   │   └── signup/page.tsx
+    │   ├── (onboarding)/
+    │   │   ├── layout.tsx
+    │   │   └── onboarding/page.tsx     OnboardingWizard
     │   ├── (protected)/
-    │   │   ├── layout.tsx     Suspense + requireSession + PageShell
-    │   │   ├── dashboard/page.tsx   Leads table
+    │   │   ├── layout.tsx     Suspense + requireSession + onboarding gate + PageShell
+    │   │   ├── dashboard/page.tsx      Latest searches, quota, "Find new leads"
     │   │   └── settings/page.tsx
+    │   ├── (search)/
+    │   │   ├── layout.tsx
+    │   │   └── searches/[id]/
+    │   │       ├── page.tsx            Scanning screen
+    │   │       └── leads/page.tsx      Lead table
     │   └── api/
     │       ├── auth/session/route.ts   POST (create cookie) / DELETE (clear)
     │       └── health/route.ts
@@ -34,24 +41,28 @@
     │   │   ├── ui/LoginForm.tsx
     │   │   └── index.ts
     │   ├── searchProfile/              onboarding data (see search-profile.md)
-    │   │   ├── api/searchProfile.api.ts
-    │   │   ├── api/searchProfile.actions.ts
-    │   │   ├── lib/mapSearchProfile.ts, lib/countSkipListRows.ts
-    │   │   ├── model/types.ts, model/schema.ts
+    │   │   ├── api/searchProfile.api.ts       server-only lead API calls (/search-profile)
+    │   │   ├── api/searchProfile.actions.ts   'use server' actions
+    │   │   ├── lib/mapSearchProfile.ts        DTO → UI model
+    │   │   ├── lib/onboardingDraft.ts, lib/describeProfile.ts, lib/countSkipListRows.ts
+    │   │   ├── model/schema.ts         Zod: API responses, per-step input
+    │   │   ├── model/types.ts          closed lists, types inferred from the schemas, UI models
+    │   │   ├── model/catalog.ts        labels and option lists shown in the onboarding
+    │   │   ├── ui/                     OnboardingWizard, Step*.tsx, FinalReview, ProfilePanel, ...
     │   │   └── index.ts
-    │   └── lead/
-    │       ├── api/lead.api.ts         server-only Firestore queries
-    │       ├── api/lead.actions.ts     'use server' actions
-    │       ├── lib/mapLead.ts          DTO → UI model
-    │       ├── model/types.ts          LeadDTO, Lead, LeadInput, LeadStatus
-    │       ├── model/schema.ts         Zod: leadDTOSchema, leadInputSchema
-    │       ├── ui/LeadCaptureForm.tsx  public form (useActionState)
-    │       ├── ui/LeadTable.tsx
-    │       ├── ui/LeadStatusSelect.tsx
+    │   └── search/                     search runs (see search-pipeline.md)
+    │       ├── api/search.api.ts       server-only lead API calls (/search-runs)
+    │       ├── api/search.actions.ts   'use server' actions
+    │       ├── lib/mapSearchRun.ts     DTO → UI model
+    │       ├── lib/describeRun.ts, lib/placeTags.ts
+    │       ├── model/schema.ts         Zod: API responses, start-run input
+    │       ├── model/types.ts          statuses and stages, types inferred from the schemas, UI models
+    │       ├── ui/                     ScanningView, RunLeadsView, SearchRunList, QuotaSummary, StartSearchButton, ...
     │       └── index.ts
     ├── services/
     │   ├── firebase/client.ts   getClientAuth()
-    │   ├── firebase/admin.ts    getAdminAuth(), getAdminDb()
+    │   ├── firebase/admin.ts    getAdminAuth()
+    │   ├── api/backend.ts       backendRequest(), BackendError classes (lead API client, server-only)
     │   └── auth/
     │       ├── sessionCookie.ts  name, duration, cookie options (no firebase import)
     │       ├── getSession.ts     verifySessionCookie → SessionUser | null
@@ -60,13 +71,15 @@
     │   ├── config/env.ts         public env (Zod)
     │   ├── config/env.server.ts  server secrets (Zod, server-only)
     │   ├── config/routes.ts      ROUTES, AUTH_ROUTES, PROTECTED_PATHS
-    │   ├── ui/Button, ui/Input
-    │   ├── lib/formatDate.ts
+    │   ├── ui/Button, ui/ScoutFrame
+    │   ├── ui/styles.ts          inputClass (text field look)
+    │   ├── lib/formatDate.ts, lib/formatCount.ts, lib/joinList.ts
     │   └── hooks/
     └── widgets/
         ├── Header/   (client: logout)
         ├── Sidebar/
-        └── PageShell/
+        ├── PageShell/
+        └── Landing/  sections of the landing page (LandingNav, LandingHero, LandingWhy, LandingProduct, LandingCta, LandingFooter)
 ```
 
 ## Placement Rules
@@ -74,9 +87,9 @@
 | Need | Put it in |
 |---|---|
 | A new page | `app/(group)/<route>/page.tsx` |
-| Firestore query | `modules/<domain>/api/<domain>.api.ts` (server-only) |
+| Lead API call | `modules/<domain>/api/<domain>.api.ts` (server-only, through `backendRequest`) |
 | Mutation from a form/button | `modules/<domain>/api/<domain>.actions.ts` (`'use server'`) |
-| Firestore document shape | `modules/<domain>/model/types.ts` + `schema.ts` |
+| API response or input shape | `modules/<domain>/model/schema.ts` (Zod) + `types.ts` (inferred types, UI models) |
 | Domain component | `modules/<domain>/ui/` |
 | Generic component | `shared/ui/<Name>/` |
 | Firebase/service init | `services/<name>/` |

@@ -44,10 +44,12 @@ dark frame (`shared/ui/ScoutFrame`).
 
 ## Errors
 
-`backendRequest` throws typed errors: 400 `BackendBadRequestError` (e.g. onboarding not finished),
-401 `BackendUnauthorizedError`, 402 `BackendQuotaError` (monthly quota used up), 404 `BackendNotFoundError`,
-409 `BackendConflictError`, and `BackendUnavailableError` when the API is down or answers with an unexpected body.
-`startSearchRunAction` turns them into `{ ok: false, reason, message }` for the UI.
+`backendRequest` throws a `BackendError` (it carries the HTTP `status`) for every non-2xx answer. These statuses
+have their own exported subclass: 400 `BackendBadRequestError` (e.g. onboarding not finished), 402 `BackendQuotaError`
+(monthly quota used up), 404 `BackendNotFoundError`, 409 `BackendConflictError`. A missing or rejected session (401),
+an API that cannot be reached (reported as 503) and an unexpected response body (502) use subclasses that
+`backend.ts` does not export, so callers catch them as `BackendError`.
+`startSearchRunAction` turns the errors into `{ ok: false, reason, message }` for the UI.
 
 ## Google Places content
 

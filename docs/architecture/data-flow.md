@@ -1,54 +1,65 @@
 # Data Flow
 
+App data lives in the lead API (NestJS + Postgres). The examples below are the dashboard's list of search runs
+(read) and saving one onboarding step (write).
+
 ## Read path (Server Component)
 
 ```
 DashboardPage                          app/(protected)/dashboard/page.tsx
-    │  <Suspense> async Leads()
+    │  <Suspense> async Searches()
     ▼
 requireSession()                       services/auth/requireSession.ts
     │  (verifies cookie, marks render as request-time)
     ▼
-listLeads()                            modules/lead/api/lead.api.ts  (server-only)
-    │  getAdminDb().collection('leads').orderBy('createdAt','desc').get()
+listSearchRuns()                       modules/search/api/search.api.ts  (server-only)
+    │  backendRequest('/search-runs', { schema: searchRunListDTOSchema })
     ▼
-leadDTOSchema.parse(doc.data())        modules/lead/model/schema.ts
-    │  (validates Firestore document shape)
+backendRequest()                       services/api/backend.ts  (server-only)
+    │  GET {LEAD_API_URL}/search-runs with Authorization: Bearer <session cookie>
+    │  non-2xx → throws BackendError; 2xx → body validated with the Zod schema
     ▼
-mapLead(doc.id, dto)                   modules/lead/lib/mapLead.ts
-    │  (Timestamp → Date, adds id)
+mapSearchRun(dto)                      modules/search/lib/mapSearchRun.ts
+    │  (ISO date strings → Date); the list is sorted newest first
     ▼
-<LeadTable leads={...} />              modules/lead/ui/LeadTable.tsx
+<SearchRunList runs={...} />           modules/search/ui/SearchRunList.tsx
 ```
+
+The same component loads the monthly quota in parallel with `getPlaceQuota()` (`GET /search-runs/quota`).
 
 ## Write path (Server Action)
 
 ```
-LeadCaptureForm (client, useActionState)
-    │  <form action={submitLeadAction}>
+OnboardingWizard (client)              modules/searchProfile/ui/OnboardingWizard.tsx
+    │  "Continue" → saveStepAction(stepInput(step, draft)) in a transition
     ▼
-submitLeadAction(prev, formData)       modules/lead/api/lead.actions.ts ('use server')
-    │  leadInputSchema.safeParse(...)  → return { status: 'error', message } on failure
+saveStepAction(input)                  modules/searchProfile/api/searchProfile.actions.ts ('use server')
+    │  requireSession()
+    │  stepInputSchema.safeParse(input) → return { ok: false, message } on failure
     ▼
-createLead(input, 'landing')           modules/lead/api/lead.api.ts
-    │  add({ ..., status: 'new', createdAt: serverTimestamp() })
+saveSearchProfileStep(parsed.data)     modules/searchProfile/api/searchProfile.api.ts
+    │  backendRequest('/search-profile', { method: 'PATCH', body: { step, data }, schema })
+    │  BackendError → return { ok: false, message }
     ▼
-revalidatePath(ROUTES.dashboard)       → dashboard shows the new lead on next render
+revalidatePath(ROUTES.onboarding)      → return { ok: true }; the wizard opens the next step
 ```
 
-Protected actions (`updateLeadStatusAction`) call `await requireSession()` before touching Firestore.
+For a `BackendError` the action returns the API's own message when the status is below 500 and a generic retry
+message otherwise. Every server action calls `await requireSession()` before it calls the API.
 
-## Why no client-side Firestore
+## Why the browser never calls the lead API
 
-- The Admin SDK on the server is the single data access point; Firestore rules deny everything else, so there is no second authorization model to keep in sync.
-- Secrets never reach the browser; the public Firebase config is only used for Auth.
-- Server Components stream HTML; no loading spinners for the initial read.
+- The Next server is the API's only client. It sends the httpOnly session cookie as the bearer credential; the API
+  authorizes the request and scopes data to that user.
+- `LEAD_API_URL` and the Firebase service account stay on the server; the public Firebase config is only used for Auth.
+- No CORS is involved.
 
-If a feature truly needs live updates in the browser, add a Route Handler that calls the module API, or open client-side Firestore for that collection with explicit security rules — and document it.
+When a client component needs fresh data, it calls a server action that calls the module API. The Scanning screen
+polls its run this way (`getSearchRunAction`, every 1.5 s).
 
 ## Key Principles
 
-1. Firestore is accessed only in `modules/*/api/*.api.ts` files marked `server-only`.
-2. Every document is Zod-validated, then mapped. Components never see DTOs or `Timestamp`s.
-3. Every protected read/write calls `requireSession()` itself.
+1. The lead API is called only in `modules/*/api/*.api.ts` files marked `server-only`, through `backendRequest`.
+2. Every response is Zod-validated (the `schema` option). DTOs with dates are mapped to UI models; components never see ISO date strings.
+3. Every protected page and server action calls `requireSession()` itself.
 4. Writes go through server actions that validate input with Zod and `revalidatePath` afterwards.

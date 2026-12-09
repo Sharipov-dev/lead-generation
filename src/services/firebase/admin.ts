@@ -1,12 +1,11 @@
 import 'server-only';
 import { cert, getApps, initializeApp, type App } from 'firebase-admin/app';
 import { getAuth, type Auth } from 'firebase-admin/auth';
-import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 import { serverEnv } from '@/shared/config/env.server';
 
 /**
- * Firebase Admin SDK (server only). Bypasses Firestore security rules,
- * so every caller is responsible for its own authorization (see services/auth).
+ * Firebase Admin SDK (server only), used for auth alone: session cookies and
+ * ID tokens. App data lives in the lead API, not in Firebase.
  * Initialized lazily on first use so importing this module has no side effects.
  */
 function getAdminApp(): App {
@@ -24,8 +23,4 @@ function getAdminApp(): App {
 
 export function getAdminAuth(): Auth {
   return getAuth(getAdminApp());
-}
-
-export function getAdminDb(): Firestore {
-  return getFirestore(getAdminApp());
 }

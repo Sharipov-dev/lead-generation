@@ -5,7 +5,7 @@ Everything the 7-step onboarding (see [Design](../README.md#design)) collects ab
 ## Storage
 
 The profile lives in the lead API (NestJS, repo `lead-generation-clean`, Postgres tables `search_profiles` and
-`exclusions`), not in Firestore. The API scopes everything to the signed-in user, identified by the session cookie
+`exclusions`). The API scopes everything to the signed-in user, identified by the session cookie
 the Next server forwards (see `services/api/backend.ts`).
 
 | Endpoint | Used by |

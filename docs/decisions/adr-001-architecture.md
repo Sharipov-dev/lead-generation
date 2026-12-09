@@ -1,5 +1,7 @@
 # ADR-001: Layered Architecture with Domain Modules
 
+> **Note (2026-12-09):** app data later moved from Firestore to the lead API (NestJS + Postgres); Firebase is now used for sign-in only. See [Architecture Overview](../architecture/overview.md). The text below is the original record.
+
 ## Status
 Accepted
 

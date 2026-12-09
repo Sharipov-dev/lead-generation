@@ -9,7 +9,7 @@
 | `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | same |
 | `NEXT_PUBLIC_FIREBASE_APP_ID` | same |
 
-These are public by design. They identify the project; they do not grant data access (Firestore rules deny all client access).
+These are public by design. They identify the project and are used for sign-in only; they do not grant data access. App data is protected by the session check on the server and in the lead API.
 
 ## Server secrets — `shared/config/env.server.ts`
 
