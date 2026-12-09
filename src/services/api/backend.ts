@@ -30,7 +30,7 @@ export class BackendError extends Error {
 /** 400: the request failed validation or a precondition (e.g. onboarding not finished). */
 export class BackendBadRequestError extends BackendError {}
 /** 401: no credential, or the API rejected it (expired / revoked session). */
-export class BackendUnauthorizedError extends BackendError {}
+class BackendUnauthorizedError extends BackendError {}
 /** 402: the monthly quota is used up. */
 export class BackendQuotaError extends BackendError {}
 /** 404: not found, or not owned by the signed-in user. */
@@ -38,7 +38,7 @@ export class BackendNotFoundError extends BackendError {}
 /** 409: conflicts with the current state (e.g. a search is already running). */
 export class BackendConflictError extends BackendError {}
 /** The API could not be reached, timed out or answered with a body we could not parse. */
-export class BackendUnavailableError extends BackendError {}
+class BackendUnavailableError extends BackendError {}
 
 const ERRORS: Record<number, typeof BackendError> = {
   400: BackendBadRequestError,

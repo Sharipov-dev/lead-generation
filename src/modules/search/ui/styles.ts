@@ -1,4 +1,4 @@
-/** Button looks from the leadscout design (same as the onboarding's). */
+/** Button looks from the leadscout design. */
 export const primaryButtonClass =
   'inline-flex min-h-12 cursor-pointer items-center gap-2.5 rounded-[3px] border-0 bg-ls-plum px-[22px] text-sm ' +
   'font-medium text-white no-underline disabled:cursor-not-allowed disabled:bg-ls-disabled';

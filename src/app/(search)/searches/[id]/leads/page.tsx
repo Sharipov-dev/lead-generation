@@ -31,7 +31,6 @@ async function Leads({ params }: Params) {
   );
 }
 
-/** Lead table of a finished search run. */
 export default function SearchRunLeadsPage({ params }: Params) {
   return (
     <ScoutFrame wide logoHref={ROUTES.dashboard}>

@@ -53,12 +53,14 @@ export function ScanMap({ areas, progress, showHot }: ScanMapProps) {
       <div className="absolute top-1/2 -left-[5%] h-[5px] w-[110%] -rotate-[7deg] bg-white/80" />
       <div className="absolute -top-[10%] left-[44%] h-[120%] w-[5px] rotate-[14deg] bg-white/80" />
 
-      {anchors.map((a) =>
-        a.name ? (
+      {anchors.map((a) => {
+        if (!a.name) return null;
+        const diameter = Math.min(24 + a.radiusKm * 3.2, 220);
+        return (
           <span key={a.name}>
             <span
               className="absolute box-border -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-dashed border-[rgba(74,44,79,0.45)] bg-[rgba(74,44,79,0.08)]"
-              style={{ left: `${a.x}%`, top: `${a.y}%`, width: Math.min(24 + a.radiusKm * 3.2, 220), height: Math.min(24 + a.radiusKm * 3.2, 220) }}
+              style={{ left: `${a.x}%`, top: `${a.y}%`, width: diameter, height: diameter }}
             />
             <span
               className="absolute translate-x-2.5 -translate-y-1/2 font-ls-mono text-[10.5px] whitespace-nowrap text-ls-ink"
@@ -67,8 +69,8 @@ export function ScanMap({ areas, progress, showHot }: ScanMapProps) {
               {a.name}
             </span>
           </span>
-        ) : null,
-      )}
+        );
+      })}
 
       {Array.from({ length: DOTS }, (_, i) => {
         const a = anchors[i % anchors.length];

@@ -36,7 +36,7 @@
     │   ├── searchProfile/              onboarding data (see search-profile.md)
     │   │   ├── api/searchProfile.api.ts
     │   │   ├── api/searchProfile.actions.ts
-    │   │   ├── lib/mapSearchProfile.ts, lib/parseSkipList.ts
+    │   │   ├── lib/mapSearchProfile.ts, lib/countSkipListRows.ts
     │   │   ├── model/types.ts, model/schema.ts
     │   │   └── index.ts
     │   └── lead/

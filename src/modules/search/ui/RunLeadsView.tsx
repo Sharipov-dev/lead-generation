@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { ROUTES } from '@/shared/config/routes';
+import { formatCount } from '@/shared/lib/formatCount';
 import { formatDate } from '@/shared/lib/formatDate';
-import { joinList } from '../lib/describeRun';
+import { joinList } from '@/shared/lib/joinList';
 import type { FoundPlace, SearchRun } from '../model/types';
 import { RunLeadsTable } from './RunLeadsTable';
 import { smallOutlineButtonClass, warningNoticeClass } from './styles';
@@ -28,7 +29,7 @@ export function RunLeadsView({ run, places, areaNames, industries }: RunLeadsVie
             Your <span className="text-ls-soft">leads</span>
           </h1>
           <p className="mt-3 text-[15px] text-ls-muted">
-            {places.length.toLocaleString('en-US')} businesses in {where}, best fit first.
+            {formatCount(places.length)} businesses in {where}, best fit first.
           </p>
         </div>
         <Link href={ROUTES.dashboard} className={smallOutlineButtonClass}>

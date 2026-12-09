@@ -1,7 +1,10 @@
-import { CITIES, LANGUAGE_OPTIONS } from '../model/catalog';
+import { inputClass } from '@/shared/ui/styles';
+import { CITIES } from '../model/catalog';
+import { LANGUAGES } from '../model/types';
 import { toggleIn } from '../lib/onboardingDraft';
 import { CloseIcon, PinIcon } from './OnboardingIcons';
-import { Chip, FieldLabel, Legend, SearchPicker, inputClass, type StepProps } from './OnboardingControls';
+import { Chip, FieldLabel, Legend, type StepProps } from './OnboardingControls';
+import { SearchPicker } from './SearchPicker';
 
 const DEFAULT_RADIUS_KM = 25;
 
@@ -72,7 +75,7 @@ export function StepArea({ draft, update }: StepProps) {
       <fieldset className="m-0 min-w-0 border-0 p-0">
         <Legend>Languages you work in</Legend>
         <div className="flex flex-wrap gap-2">
-          {LANGUAGE_OPTIONS.map((l) => (
+          {LANGUAGES.map((l) => (
             <Chip key={l} selected={draft.languages.includes(l)} onClick={() => update({ languages: toggleIn(draft.languages, l) })}>
               {l}
             </Chip>

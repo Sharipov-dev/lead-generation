@@ -1,6 +1,6 @@
 /** Illustrative sample data for the landing page mockups. Not real businesses. */
 
-export interface FeedItem {
+interface FeedItem {
   time: string;
   name: string;
   area: string;
@@ -25,7 +25,7 @@ export const SCAN_FEED: FeedItem[] = [...FEED_BASE, ...FEED_BASE].map((item, i) 
   time: `00:${String(12 + (i % FEED_BASE.length) * 7).padStart(2, '0')}`,
 }));
 
-export type TagTone = 'web' | 'rev' | 'own' | 'tech';
+type TagTone = 'web' | 'rev' | 'own' | 'tech';
 
 export const TAG_TONES: Record<TagTone, string> = {
   web: 'bg-[#FBE4D6] text-[#8A3610]',
@@ -34,7 +34,7 @@ export const TAG_TONES: Record<TagTone, string> = {
   tech: 'bg-[#E1E6E9] text-[#36444D]',
 };
 
-export interface LeadRow {
+interface LeadRow {
   name: string;
   area: string;
   score: number;

@@ -12,7 +12,7 @@ import type { Exclusion, ExclusionSource, SearchProfile, StepInput } from '../mo
  */
 
 /** Options for calls made before the session cookie is on the request (right after sign-in). */
-export interface CallOptions {
+interface CallOptions {
   credential?: string;
 }
 
@@ -50,8 +50,4 @@ export async function importSkipList(text: string, source: ExclusionSource): Pro
     schema: addedCountDTOSchema,
   });
   return added;
-}
-
-export async function removeExclusion(id: string): Promise<void> {
-  await backendRequest(`/search-profile/exclusions/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }

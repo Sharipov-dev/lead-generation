@@ -15,7 +15,7 @@ the Next server forwards (see `services/api/backend.ts`).
 | `POST /search-profile/complete` | `completeSearchProfile()` |
 | `GET /search-profile/exclusions` | `listExclusions()` |
 | `POST /search-profile/exclusions/import` with `{ text, source }` | `importSkipList()` (the API parses one business per line) |
-| `DELETE /search-profile/exclusions/:id` | `removeExclusion()` |
+| `DELETE /search-profile/exclusions/:id` | — (no UI for it yet, see “Not yet built”) |
 
 ## Profile fields
 
@@ -55,7 +55,7 @@ the Next server forwards (see `services/api/backend.ts`).
 - `getSearchProfile({ credential? })` → `SearchProfile | null` (`credential` is for the sign-in route, before the cookie is on the request)
 - `saveSearchProfileStep({ step, data })` — the API creates the profile on the first call and advances `currentStep`
 - `completeSearchProfile()`
-- `listExclusions()`, `importSkipList(text, source)`, `removeExclusion(id)`
+- `listExclusions()`, `importSkipList(text, source)`
 
 ## Server actions (`api/searchProfile.actions.ts`)
 
@@ -64,9 +64,9 @@ All call `requireSession()`; API 4xx messages are returned to the form, 5xx beco
 - `saveStepAction({ step, data })` — validated by `stepInputSchema` (discriminated union per step, same as the API)
 - `completeOnboardingAction()`
 - `addSkipListAction(text, source)` — returns how many businesses the API added
-- `removeExclusionAction(id)`
 
 ## Not yet built
 
+- Removing one business from the skip list: the API has `DELETE /search-profile/exclusions/:id`, the app has no screen or client function for it.
 - CSV file upload (`skipListFile`); today only the parsed rows are stored.
 - Editing a finished profile: `/onboarding` redirects completed users to the dashboard.

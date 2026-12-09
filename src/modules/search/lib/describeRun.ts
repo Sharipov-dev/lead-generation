@@ -46,7 +46,7 @@ export type StageState = 'done' | 'active' | 'pending';
 /** The visible pipeline steps (without the `queued` / `done` bookends) and where the run is. */
 export function stageSteps(run: Pick<SearchRun, 'status' | 'progress'>): { stage: RunStage; label: string; state: StageState }[] {
   const current = RUN_STAGES.indexOf(run.progress.stage);
-  const finished = run.status === 'done' || run.status === 'exhausted';
+  const finished = hasLeads(run);
 
   return RUN_STAGES.filter((s) => s !== 'queued' && s !== 'done').map((stage) => {
     const index = RUN_STAGES.indexOf(stage);
@@ -62,8 +62,3 @@ export const STATUS_LABELS: Record<SearchRunStatus, string> = {
   exhausted: 'Area exhausted',
   failed: 'Failed',
 };
-
-export function joinList(items: readonly string[], word = 'and'): string {
-  if (items.length <= 1) return items[0] ?? '';
-  return `${items.slice(0, -1).join(', ')} ${word} ${items[items.length - 1]}`;
-}

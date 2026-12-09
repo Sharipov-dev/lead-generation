@@ -3,9 +3,10 @@ export interface LoginCredentials {
   password: string;
 }
 
-export interface AuthResult {
-  ok: boolean;
-  error?: string;
+interface AuthSuccess {
+  ok: true;
   /** Where to go after a successful sign-in (onboarding until it is completed). */
-  redirectTo?: string;
+  redirectTo: string;
 }
+
+export type AuthResult = AuthSuccess | { ok: false; error: string };

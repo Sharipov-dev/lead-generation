@@ -4,10 +4,11 @@ import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ROUTES } from '@/shared/config/routes';
+import { inputClass } from '@/shared/ui/styles';
 import { signInWithEmail, signInWithGoogle, signUpWithEmail } from '../api/auth.api';
 import type { AuthResult } from '../model/types';
 
-export type AuthMode = 'signIn' | 'signUp';
+type AuthMode = 'signIn' | 'signUp';
 
 const COPY: Record<AuthMode, { label: string; title: [string, string]; lead: string; submit: string }> = {
   signIn: {
@@ -24,10 +25,6 @@ const COPY: Record<AuthMode, { label: string; title: [string, string]; lead: str
   },
 };
 
-const inputClass =
-  'w-full min-h-11 rounded-[3px] border border-ls-line bg-white px-3.5 py-2.5 text-[15px] text-ls-ink ' +
-  'placeholder:text-ls-soft focus:outline-2 focus:outline-offset-1 focus:outline-ls-plum';
-
 const buttonBase =
   'inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-[3px] px-[18px] ' +
   'text-[14px] font-medium disabled:cursor-not-allowed';
@@ -43,7 +40,7 @@ function GoogleIcon() {
   );
 }
 
-/** Sign in / sign up with Google or email + password. New users land on onboarding via the (protected) gate. */
+/** Sign in / sign up with Google or email + password. The session route says where to go next (onboarding for new users). */
 export function LoginForm({ mode }: { mode: AuthMode }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -59,12 +56,12 @@ export function LoginForm({ mode }: { mode: AuthMode }) {
     const result = await flow();
 
     if (!result.ok) {
-      setError(result.error ?? 'Authentication failed.');
+      setError(result.error);
       setLoading(false);
       return;
     }
 
-    router.push(result.redirectTo ?? ROUTES.dashboard);
+    router.push(result.redirectTo);
     router.refresh();
   }
 

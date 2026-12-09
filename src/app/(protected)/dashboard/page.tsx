@@ -4,7 +4,6 @@ import {
 } from '@/modules/search';
 import { requireSession } from '@/services/auth/requireSession';
 
-/** How many of the latest runs the dashboard lists. */
 const LATEST_RUNS = 10;
 
 /**

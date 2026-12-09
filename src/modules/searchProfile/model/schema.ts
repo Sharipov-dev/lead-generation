@@ -14,27 +14,39 @@ const signalMapSchema = z.partialRecord(z.enum(SIGNAL_IDS), z.enum(SIGNAL_WEIGHT
 
 const onboardingStepSchema = z.union(ONBOARDING_STEPS.map((s) => z.literal(s)));
 
-/** Validates the lead API's `GET /search-profile` response before mapping. Unknown fields are dropped. */
+/**
+ * Validates the lead API's `GET /search-profile` response before mapping. Unknown fields are dropped.
+ * The types in `./types` are inferred from the schemas in this file, so a field is declared once, here.
+ */
 export const searchProfileDTOSchema = z.object({
   id: z.string(),
+  /** Our user id (`users.id` in the API), not the Firebase uid. */
   userId: z.string(),
+  // step 1
   website: z.string().nullable(),
   filledFromSite: z.boolean(),
   services: z.array(z.enum(SERVICE_IDS)),
   otherService: z.string().nullable(),
   offer: z.string().nullable(),
   price: z.enum(PRICE_RANGES).nullable(),
+  // step 2
   industries: z.array(z.string()),
   pastClients: z.array(z.string()),
   avoid: z.array(z.string()),
+  // step 3
   areas: z.array(searchAreaSchema),
   languages: z.array(z.enum(LANGUAGES)),
   languageOther: z.string().nullable(),
+  // step 4
   signals: signalMapSchema,
+  // step 5
   popularity: z.array(z.enum(POPULARITY_LEVELS)),
   noChains: z.boolean(),
+  // step 6
   channels: z.array(z.enum(OUTREACH_CHANNELS)),
+  // step 7
   skipListFile: z.string().nullable(),
+  // progress
   currentStep: onboardingStepSchema,
   completedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
@@ -55,7 +67,7 @@ export const exclusionListDTOSchema = z.array(exclusionDTOSchema);
 /** `POST /search-profile/exclusions/import` response. */
 export const addedCountDTOSchema = z.object({ added: z.number().int() });
 
-/** Validates user input per onboarding step. */
+/** Validates user input per onboarding step. Each matches the fields collected on that screen. */
 const step1Schema = z.object({
   website: z.string().trim().max(200).optional(),
   filledFromSite: z.boolean().optional(),

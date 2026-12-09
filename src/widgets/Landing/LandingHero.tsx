@@ -1,56 +1,14 @@
-import Link from 'next/link';
-import { ROUTES } from '@/shared/config/routes';
 import { CheckIcon, SparkIcon } from './icons';
 import { SCAN_FEED } from './sampleData';
 
-const mono = 'font-ls-mono';
 const highlight = 'rounded-[3px] bg-[rgba(154,107,163,0.26)] px-1 py-px text-[#F1E6F2]';
 const pill = 'rounded-full border border-ls-line bg-ls-surface px-[9px] py-1 text-[11.5px]';
-
-export const primaryLinkClass =
-  'inline-flex min-h-10 items-center rounded-[3px] bg-ls-plum px-4 text-[13px] font-medium text-white hover:bg-[#3B2240]';
-
-export function LandingNav() {
-  return (
-    <header className="sticky top-[clamp(6px,0.85vw,12px)] z-50 h-0">
-      <div className="p-[clamp(8px,1vw,14px)]">
-        <nav
-          aria-label="Main"
-          className="flex items-center justify-between gap-3 rounded-[10px] border border-ls-line bg-[rgba(247,246,240,0.88)] py-1.5 pr-1.5 pl-3.5 backdrop-blur-[10px]"
-        >
-          <Link href={ROUTES.landing} className="text-[19px] font-medium tracking-[-0.045em]">
-            leadscout<span className="text-ls-orchid">.</span>
-          </Link>
-          <div className={`${mono} hidden items-center gap-2.5 text-[11.5px] text-ls-muted min-[901px]:flex`}>
-            <span>/ toronto</span>
-            <span>/ any trade</span>
-            <span className="inline-flex items-center gap-1.5 text-ls-ink">
-              <span className="ls-live-dot inline-block size-1.5 rounded-full bg-ls-orchid" />
-              live
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Link href={ROUTES.login} className={primaryLinkClass}>
-              Log in
-            </Link>
-            <Link
-              href={ROUTES.signup}
-              className="inline-flex min-h-10 items-center rounded-[3px] border border-ls-line bg-white px-4 text-[13px] font-medium"
-            >
-              Sign up
-            </Link>
-          </div>
-        </nav>
-      </div>
-    </header>
-  );
-}
 
 function EmailDraft() {
   return (
     <div className="max-w-[520px] rounded-xl border border-[#2A2130] bg-ls-ink p-[18px] text-ls-paper shadow-[0_34px_60px_-34px_rgba(28,21,32,0.6)]">
       <div className="flex items-center justify-between gap-2.5">
-        <span className={`${mono} inline-flex items-center gap-[7px] text-[11px] tracking-[0.04em] text-ls-panel-label`}>
+        <span className="font-ls-mono inline-flex items-center gap-[7px] text-[11px] tracking-[0.04em] text-ls-panel-label">
           <SparkIcon />
           AI email draft
         </span>
@@ -76,7 +34,7 @@ function EmailDraft() {
 function ScanPanel() {
   return (
     <div className="relative h-[clamp(600px,48vw,680px)] overflow-hidden rounded-[14px] bg-ls-ink">
-      <div className={`${mono} absolute inset-x-[18px] top-[22px] flex justify-between gap-3.5 text-[10.5px] text-ls-panel-faint`}>
+      <div className="font-ls-mono absolute inset-x-[18px] top-[22px] flex justify-between gap-3.5 text-[10.5px] text-ls-panel-faint">
         <span>/ scan feed · sample</span>
         <span className="flex gap-3.5">
           <span>
@@ -100,7 +58,7 @@ function ScanPanel() {
                 key={i}
                 className="grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 border-b border-ls-panel-line px-1 py-[11px]"
               >
-                <span className={`${mono} text-[10.5px] text-ls-soft`}>{f.time}</span>
+                <span className="font-ls-mono text-[10.5px] text-ls-soft">{f.time}</span>
                 <div className="min-w-0">
                   <div className="truncate text-[13.5px] tracking-[-0.01em] text-ls-paper">{f.name}</div>
                   <div className="mt-0.5 truncate text-[11px] text-ls-panel-faint">
@@ -124,7 +82,7 @@ function ScanPanel() {
 
       <div className="absolute inset-x-3.5 bottom-3.5 rounded-[10px] bg-ls-paper p-4 text-ls-ink shadow-[0_24px_40px_-24px_rgba(0,0,0,0.6)]">
         <div className="flex items-center justify-between gap-2.5">
-          <span className={`${mono} text-[11px] tracking-[0.04em] text-ls-muted`}>Lead score</span>
+          <span className="font-ls-mono text-[11px] tracking-[0.04em] text-ls-muted">Lead score</span>
           <div className="inline-flex gap-0.5 rounded-full bg-ls-seg p-[3px] text-[11px] font-medium text-[#443D46]" aria-hidden="true">
             <span className="px-2.5 py-1">Web design</span>
             <span className="rounded-full bg-ls-ink px-2.5 py-1 text-ls-paper">Tile &amp; stone</span>
@@ -201,7 +159,7 @@ export function LandingHero() {
       </div>
 
       <div className="mt-[clamp(48px,5vw,72px)]" aria-hidden="true">
-        <div className={`${mono} flex justify-between text-[10.5px] text-ls-muted`}>
+        <div className="font-ls-mono flex justify-between text-[10.5px] text-ls-muted">
           <span>0</span>
           <span>1 km</span>
           <span>2 km</span>
@@ -211,7 +169,7 @@ export function LandingHero() {
         <div className="mt-1.5 h-[9px] border-b border-ls-sage bg-[repeating-linear-gradient(90deg,#A9AE9F_0,#A9AE9F_1px,transparent_1px,transparent_24px)]" />
       </div>
       <div className="mt-7 flex flex-wrap justify-between gap-x-10 gap-y-4">
-        <span className={`${mono} inline-flex w-[140px] items-center gap-1.5 pt-2 text-xs text-ls-muted`}>
+        <span className="font-ls-mono inline-flex w-[140px] items-center gap-1.5 pt-2 text-xs text-ls-muted">
           <SparkIcon size={11} />
           /why/
         </span>

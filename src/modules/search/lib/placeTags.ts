@@ -3,7 +3,7 @@ import type { FoundPlace } from '../model/types';
 /** Tag colours from the design's lead table: web problems, reviews/reach, contact, tech. */
 export type TagTone = 'web' | 'rev' | 'own' | 'tech';
 
-export interface PlaceTag {
+interface PlaceTag {
   label: string;
   tone: TagTone;
 }

@@ -7,7 +7,6 @@ export interface SessionUser {
   uid: string;
   email: string | null;
   name: string | null;
-  picture: string | null;
 }
 
 /**
@@ -26,7 +25,6 @@ export async function getSession(): Promise<SessionUser | null> {
       uid: claims.uid,
       email: claims.email ?? null,
       name: typeof claims.name === 'string' ? claims.name : null,
-      picture: typeof claims.picture === 'string' ? claims.picture : null,
     };
   } catch {
     return null;

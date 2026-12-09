@@ -5,7 +5,6 @@ import { ROUTES } from '@/shared/config/routes';
  * Talks to our own Next.js route handler (app/api/auth/session) which
  * exchanges a Firebase ID token for an httpOnly session cookie.
  */
-const SESSION_ENDPOINT = '/api/auth/session';
 
 const sessionResponseSchema = z.object({
   redirectTo: z.enum([ROUTES.dashboard, ROUTES.onboarding]).catch(ROUTES.dashboard),
@@ -13,7 +12,7 @@ const sessionResponseSchema = z.object({
 
 /** Creates the session cookie and returns where to send the user next. */
 export async function createSessionCookie(idToken: string): Promise<string> {
-  const response = await fetch(SESSION_ENDPOINT, {
+  const response = await fetch(ROUTES.sessionApi, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ idToken }),
@@ -28,5 +27,5 @@ export async function createSessionCookie(idToken: string): Promise<string> {
 }
 
 export async function clearSessionCookie(): Promise<void> {
-  await fetch(SESSION_ENDPOINT, { method: 'DELETE' });
+  await fetch(ROUTES.sessionApi, { method: 'DELETE' });
 }

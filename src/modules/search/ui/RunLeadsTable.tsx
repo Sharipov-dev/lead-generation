@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { formatCount } from '@/shared/lib/formatCount';
 import { externalUrl, placeTags, placeTypeLabel, type TagTone } from '../lib/placeTags';
 import type { AiResult, FoundPlace } from '../model/types';
 
@@ -44,6 +45,88 @@ function FitCell({ ai }: { ai: AiResult | null }) {
     <div>
       {ai.score !== null && <span className={`text-lg leading-none font-medium ${scoreTone(ai.score)}`}>{ai.score}</span>}
       <div className="mt-1 font-ls-mono text-[10px] text-ls-muted">{VERDICT_LABELS[ai.verdict]}</div>
+    </div>
+  );
+}
+
+function LeadRow({ place, year }: { place: FoundPlace; year: number }) {
+  const tags = placeTags(place, year);
+  const name = place.name ?? 'Unnamed business';
+  const type = placeTypeLabel(place.primaryType);
+  const email = place.site?.emails[0];
+  const website = externalUrl(place.website);
+  const mapsUrl = externalUrl(place.mapsUri);
+  return (
+    <div className={`${COLUMNS} items-center border-b border-[#EFEEE6] px-4 py-[11px]`}>
+      <div className="min-w-0">
+        <div className="truncate text-[13.5px]">
+          {website ? (
+            <a href={website} target="_blank" rel="noopener noreferrer" className="text-ls-ink underline-offset-2 hover:underline">
+              {name}
+            </a>
+          ) : (
+            name
+          )}
+        </div>
+        <div className="mt-0.5 truncate text-[11px] text-ls-muted">
+          {[type, place.address].filter(Boolean).join(' · ') || '—'}
+        </div>
+        {(place.phone || email) && (
+          <div className="mt-0.5 truncate font-ls-mono text-[10.5px] text-ls-soft">
+            {[place.phone, email].filter(Boolean).join(' · ')}
+          </div>
+        )}
+      </div>
+
+      <FitCell ai={place.ai} />
+
+      <div>
+        {place.rating !== null ? (
+          <div className="flex items-center gap-2">
+            <span className="w-[26px] text-sm">{place.rating.toFixed(1)}</span>
+            <span className="h-1 flex-1 overflow-hidden rounded-full bg-[#E6E5DB]">
+              <span className={`block h-full rounded-full ${ratingBar(place.rating)}`} style={{ width: `${(place.rating / 5) * 100}%` }} />
+            </span>
+          </div>
+        ) : (
+          <span className="text-[13px] text-ls-soft">No rating</span>
+        )}
+        {place.userRatingCount !== null && (
+          <div className="mt-0.5 font-ls-mono text-[10px] text-ls-muted">{formatCount(place.userRatingCount)} reviews</div>
+        )}
+      </div>
+
+      <div className="min-w-0">
+        {place.ai && place.ai.reasons.length > 0 && (
+          <ul className="m-0 mb-1.5 list-none p-0">
+            {place.ai.reasons.slice(0, 2).map((reason) => (
+              <li key={reason} className="text-[12px] leading-snug text-[#443D46]">
+                {reason}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="flex flex-wrap gap-1">
+          {tags.map((t) => (
+            <span key={t.label} className={`rounded-full px-2 py-0.5 text-[11px] ${TAG_TONES[t.tone]}`}>
+              {t.label}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {mapsUrl ? (
+        <a
+          href={mapsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-8 items-center justify-center rounded-[3px] bg-ls-plum px-2.5 text-[11px] font-medium whitespace-nowrap text-white no-underline"
+        >
+          Open in Maps
+        </a>
+      ) : (
+        <span />
+      )}
     </div>
   );
 }
@@ -93,86 +176,9 @@ export function RunLeadsTable({ title, places }: RunLeadsTableProps) {
           </p>
         )}
 
-        {rows.map((place) => {
-          const tags = placeTags(place, year);
-          const type = placeTypeLabel(place.primaryType);
-          const email = place.site?.emails[0];
-          const website = externalUrl(place.website);
-          const mapsUrl = externalUrl(place.mapsUri);
-          return (
-            <div key={place.placeId} className={`${COLUMNS} items-center border-b border-[#EFEEE6] px-4 py-[11px]`}>
-              <div className="min-w-0">
-                <div className="truncate text-[13.5px]">
-                  {website ? (
-                    <a href={website} target="_blank" rel="noopener noreferrer" className="text-ls-ink underline-offset-2 hover:underline">
-                      {place.name ?? 'Unnamed business'}
-                    </a>
-                  ) : (
-                    (place.name ?? 'Unnamed business')
-                  )}
-                </div>
-                <div className="mt-0.5 truncate text-[11px] text-ls-muted">
-                  {[type, place.address].filter(Boolean).join(' · ') || '—'}
-                </div>
-                {(place.phone || email) && (
-                  <div className="mt-0.5 truncate font-ls-mono text-[10.5px] text-ls-soft">
-                    {[place.phone, email].filter(Boolean).join(' · ')}
-                  </div>
-                )}
-              </div>
-
-              <FitCell ai={place.ai} />
-
-              <div>
-                {place.rating !== null ? (
-                  <div className="flex items-center gap-2">
-                    <span className="w-[26px] text-sm">{place.rating.toFixed(1)}</span>
-                    <span className="h-1 flex-1 overflow-hidden rounded-full bg-[#E6E5DB]">
-                      <span className={`block h-full rounded-full ${ratingBar(place.rating)}`} style={{ width: `${(place.rating / 5) * 100}%` }} />
-                    </span>
-                  </div>
-                ) : (
-                  <span className="text-[13px] text-ls-soft">No rating</span>
-                )}
-                {place.userRatingCount !== null && (
-                  <div className="mt-0.5 font-ls-mono text-[10px] text-ls-muted">{place.userRatingCount.toLocaleString('en-US')} reviews</div>
-                )}
-              </div>
-
-              <div className="min-w-0">
-                {place.ai && place.ai.reasons.length > 0 && (
-                  <ul className="m-0 mb-1.5 list-none p-0">
-                    {place.ai.reasons.slice(0, 2).map((reason) => (
-                      <li key={reason} className="text-[12px] leading-snug text-[#443D46]">
-                        {reason}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <div className="flex flex-wrap gap-1">
-                  {tags.map((t) => (
-                    <span key={t.label} className={`rounded-full px-2 py-0.5 text-[11px] ${TAG_TONES[t.tone]}`}>
-                      {t.label}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {mapsUrl ? (
-                <a
-                  href={mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-8 items-center justify-center rounded-[3px] bg-ls-plum px-2.5 text-[11px] font-medium whitespace-nowrap text-white no-underline"
-                >
-                  Open in Maps
-                </a>
-              ) : (
-                <span />
-              )}
-            </div>
-          );
-        })}
+        {rows.map((place) => (
+          <LeadRow key={place.placeId} place={place} year={year} />
+        ))}
       </div>
     </div>
   );

@@ -56,7 +56,6 @@ async function landingRouteFor(sessionCookie: string): Promise<string> {
   }
 }
 
-/** Clear the session cookie. */
 export async function DELETE() {
   const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE_NAME);

@@ -11,7 +11,7 @@ import { isActiveRun } from '../lib/describeRun';
 import { startSearchRunInputSchema } from '../model/schema';
 import type { SearchRun } from '../model/types';
 
-export type StartSearchRunResult =
+type StartSearchRunResult =
   | { ok: true; runId: string }
   | { ok: false; reason: 'quota' | 'not_ready' | 'error'; message: string };
 

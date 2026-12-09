@@ -1,5 +1,5 @@
 import type {
-  Language, OnboardingStep, OutreachChannel, PopularityLevel, PriceRange, ServiceId, SignalId, SignalWeight,
+  OnboardingStep, OutreachChannel, PopularityLevel, PriceRange, ServiceId, SignalId, SignalWeight,
 } from './types';
 
 /** Labels and option lists shown in the onboarding (design: leadscout onboarding). */
@@ -75,8 +75,6 @@ export const CITIES: { city: string; region: string }[] = [
   { city: "St. John's", region: 'NL' }, { city: 'Charlottetown', region: 'PE' }, { city: 'Whitehorse', region: 'YT' },
   { city: 'Yellowknife', region: 'NT' },
 ];
-
-export const LANGUAGE_OPTIONS: Language[] = ['English', 'French', 'Other'];
 
 export const SIGNAL_OPTIONS: {
   id: SignalId; kind: 'trade' | 'digital' | 'both'; label: string; desc: string; short: string;

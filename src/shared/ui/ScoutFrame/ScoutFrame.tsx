@@ -9,6 +9,8 @@ interface ScoutFrameProps {
   wide?: boolean;
   /** Makes the logo a link (e.g. back to the dashboard). */
   logoHref?: string;
+  /** Rendered under the body, inside the card (the onboarding's sticky Back / Continue bar). */
+  footer?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -17,7 +19,7 @@ interface ScoutFrameProps {
  * a top bar with the logo, a centred body, and an optional dark column beside it.
  * Expects the page background (`bg-ls-night font-ls`) from its layout.
  */
-export function ScoutFrame({ topRight, aside, wide = false, logoHref, children }: ScoutFrameProps) {
+export function ScoutFrame({ topRight, aside, wide = false, logoHref, footer, children }: ScoutFrameProps) {
   const logo = (
     <span className="text-[19px] font-medium tracking-[-0.045em]">
       leadscout<span className="text-ls-orchid">.</span>
@@ -40,6 +42,7 @@ export function ScoutFrame({ topRight, aside, wide = false, logoHref, children }
         <main className="flex flex-1 justify-center px-[18px] pt-[26px] pb-8 lg:px-14 lg:pt-12 lg:pb-14">
           <div className={`w-full ${wide ? 'max-w-[1100px]' : 'max-w-[680px]'}`}>{children}</div>
         </main>
+        {footer}
       </div>
       {aside}
     </div>

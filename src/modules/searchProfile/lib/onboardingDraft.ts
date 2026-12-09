@@ -50,8 +50,6 @@ export function draftFromProfile(profile: SearchProfile | null): OnboardingDraft
 
 export function initialScreen(profile: SearchProfile | null): OnboardingScreen {
   if (!profile) return 1;
-  // Profiles saved with the removed "anywhere in Canada" option have no area: ask for one again.
-  if (profile.currentStep > 3 && !profile.areas.length) return 3;
   return profile.completedAt ? 'final' : profile.currentStep;
 }
 

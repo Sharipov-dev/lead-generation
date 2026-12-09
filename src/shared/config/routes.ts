@@ -11,6 +11,8 @@ export const ROUTES = {
   searchRun: (runId: string) => `/searches/${encodeURIComponent(runId)}`,
   /** Lead table of a finished search run. */
   searchRunLeads: (runId: string) => `/searches/${encodeURIComponent(runId)}/leads`,
+  /** Route handler that exchanges a Firebase ID token for the session cookie (POST) and clears it (DELETE). */
+  sessionApi: '/api/auth/session',
 } as const;
 
 /** Auth-only routes: redirect to dashboard if already logged in */

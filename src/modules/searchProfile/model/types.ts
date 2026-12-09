@@ -1,3 +1,6 @@
+import type { z } from 'zod';
+import type { exclusionDTOSchema, searchProfileDTOSchema, stepInputSchema } from './schema';
+
 /** Closed lists from the onboarding design (design/onboarding). */
 export const SERVICE_IDS = [
   'construction', 'trades', 'cleaning', 'supplies', 'pro',
@@ -27,49 +30,10 @@ export type OutreachChannel = (typeof OUTREACH_CHANNELS)[number];
 export type ExclusionSource = (typeof EXCLUSION_SOURCES)[number];
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
-export interface SearchArea {
-  city: string;
-  region: string;
-  radiusKm: number;
-}
-
-export type SignalMap = Partial<Record<SignalId, SignalWeight>>;
-
 /** `GET /search-profile` response of the lead API. One profile per user. Dates are ISO strings. */
-export interface SearchProfileDTO {
-  id: string;
-  /** Our user id (`users.id` in the API), not the Firebase uid. */
-  userId: string;
-  // step 1
-  website: string | null;
-  filledFromSite: boolean;
-  services: ServiceId[];
-  otherService: string | null;
-  offer: string | null;
-  price: PriceRange | null;
-  // step 2
-  industries: string[];
-  pastClients: string[];
-  avoid: string[];
-  // step 3
-  areas: SearchArea[];
-  languages: Language[];
-  languageOther: string | null;
-  // step 4
-  signals: SignalMap;
-  // step 5
-  popularity: PopularityLevel[];
-  noChains: boolean;
-  // step 6
-  channels: OutreachChannel[];
-  // step 7
-  skipListFile: string | null;
-  // progress
-  currentStep: OnboardingStep;
-  completedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
+export type SearchProfileDTO = z.infer<typeof searchProfileDTOSchema>;
+export type SearchArea = SearchProfileDTO['areas'][number];
+export type SignalMap = SearchProfileDTO['signals'];
 
 export interface SearchProfile extends Omit<SearchProfileDTO, 'completedAt' | 'createdAt' | 'updatedAt'> {
   completedAt: Date | null;
@@ -78,64 +42,11 @@ export interface SearchProfile extends Omit<SearchProfileDTO, 'completedAt' | 'c
 }
 
 /** `GET /search-profile/exclusions` item — a business to skip. */
-export interface ExclusionDTO {
-  id: string;
-  name: string | null;
-  domain: string | null;
-  mapsUrl: string | null;
-  source: ExclusionSource;
-  createdAt: string;
-}
+export type ExclusionDTO = z.infer<typeof exclusionDTOSchema>;
 
 export interface Exclusion extends Omit<ExclusionDTO, 'createdAt'> {
   createdAt: Date;
 }
 
-export interface ExclusionInput {
-  name?: string;
-  domain?: string;
-  mapsUrl?: string;
-  source: ExclusionSource;
-}
-
-/** Per-step inputs. Each matches the fields collected on that onboarding screen. */
-export interface Step1Input {
-  website?: string;
-  filledFromSite?: boolean;
-  services: ServiceId[];
-  otherService?: string;
-  offer?: string;
-  price?: PriceRange;
-}
-export interface Step2Input {
-  industries: string[];
-  pastClients?: string[];
-  avoid?: string[];
-}
-export interface Step3Input {
-  areas: SearchArea[];
-  languages: Language[];
-  languageOther?: string;
-}
-export interface Step4Input {
-  signals: SignalMap;
-}
-export interface Step5Input {
-  popularity: PopularityLevel[];
-  noChains: boolean;
-}
-export interface Step6Input {
-  channels: OutreachChannel[];
-}
-export interface Step7Input {
-  skipListFile?: string;
-}
-
-export type StepInput =
-  | { step: 1; data: Step1Input }
-  | { step: 2; data: Step2Input }
-  | { step: 3; data: Step3Input }
-  | { step: 4; data: Step4Input }
-  | { step: 5; data: Step5Input }
-  | { step: 6; data: Step6Input }
-  | { step: 7; data: Step7Input };
+/** `PATCH /search-profile` body: the answers of one onboarding step, as `{ step, data }`. */
+export type StepInput = z.infer<typeof stepInputSchema>;

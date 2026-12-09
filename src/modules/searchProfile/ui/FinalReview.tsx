@@ -26,19 +26,19 @@ export function FinalReview({ draft, skipCount, pending, onEdit, onComplete }: F
       <p className="mt-3.5 text-[15px] text-ls-muted">Here&apos;s what we&apos;ll look for. Tap any highlighted part to change it.</p>
 
       <p className="mt-[30px] text-[clamp(22px,2.2vw,30px)] leading-[1.45] tracking-[-0.03em]">
-        {profileSummary(draft, skipCount).map((part, i) =>
-          part.step ? (
+        {profileSummary(draft, skipCount).map(({ text, step, what }, i) =>
+          step ? (
             <button
               key={i}
               type="button"
-              onClick={() => part.step && onEdit(part.step)}
-              aria-label={`Change ${part.what}`}
+              onClick={() => onEdit(step)}
+              aria-label={`Change ${what}`}
               className="inline cursor-pointer rounded-t-[2px] border-0 border-b-[1.5px] border-solid border-ls-plum bg-[rgba(74,44,79,0.09)] px-[3px] font-medium tracking-[inherit] text-ls-ink"
             >
-              {part.text}
+              {text}
             </button>
           ) : (
-            <span key={i}>{part.text}</span>
+            <span key={i}>{text}</span>
           ),
         )}
       </p>

@@ -1,6 +1,7 @@
+import { inputClass } from '@/shared/ui/styles';
 import { PRICE_OPTIONS, SERVICE_OPTIONS } from '../model/catalog';
 import { toggleIn } from '../lib/onboardingDraft';
-import { Chip, FieldLabel, Hint, Legend, MonoLabel, inputClass, type StepProps } from './OnboardingControls';
+import { Chip, FieldLabel, Hint, Legend, MonoLabel, type StepProps } from './OnboardingControls';
 
 /** Step 1 · What do you sell? */
 export function StepServices({ draft, update }: StepProps) {

@@ -3,7 +3,7 @@ import { z } from 'zod';
 /**
  * Public environment variables (NEXT_PUBLIC_*) are bundled into the client.
  * Only values that are safe to expose belong here. Firebase web config is public by design;
- * data access is protected by Firestore rules + server-side admin SDK, not by secrecy of these keys.
+ * data is protected by the session check on the server and in the lead API, not by secrecy of these keys.
  */
 const envSchema = z.object({
   NEXT_PUBLIC_FIREBASE_API_KEY: z.string().min(1),

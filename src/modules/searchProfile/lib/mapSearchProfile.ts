@@ -6,7 +6,7 @@ export function mapSearchProfile(dto: SearchProfileDTO): SearchProfile {
   const hasArea = dto.areas.length > 0;
   return {
     ...dto,
-    currentStep: hasArea ? dto.currentStep : (Math.min(dto.currentStep, 3) as SearchProfile['currentStep']),
+    currentStep: !hasArea && dto.currentStep > 3 ? 3 : dto.currentStep,
     completedAt: hasArea && dto.completedAt ? new Date(dto.completedAt) : null,
     createdAt: new Date(dto.createdAt),
     updatedAt: new Date(dto.updatedAt),

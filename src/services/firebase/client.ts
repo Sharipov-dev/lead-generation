@@ -4,7 +4,7 @@ import { env } from '@/shared/config/env';
 
 /**
  * Firebase Web SDK (browser). Used only for authentication.
- * All data access goes through the Admin SDK on the server (services/firebase/admin.ts).
+ * App data comes from the lead API, called from the Next server (services/api/backend.ts).
  */
 function getFirebaseApp(): FirebaseApp {
   if (getApps().length > 0) return getApp();

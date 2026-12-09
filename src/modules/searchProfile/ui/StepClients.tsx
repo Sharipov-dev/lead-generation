@@ -1,7 +1,9 @@
+import { inputClass } from '@/shared/ui/styles';
 import { AVOID_DEFAULTS, INDUSTRY_CATEGORIES, INDUSTRY_SUGGESTIONS } from '../model/catalog';
 import { toggleIn } from '../lib/onboardingDraft';
 import { CloseIcon, SparkIcon } from './OnboardingIcons';
-import { Chip, FieldLabel, Hint, SearchPicker, inputClass, type StepProps } from './OnboardingControls';
+import { Chip, FieldLabel, Hint, type StepProps } from './OnboardingControls';
+import { SearchPicker } from './SearchPicker';
 
 /** Step 2 · Who are your ideal clients? */
 export function StepClients({ draft, update }: StepProps) {

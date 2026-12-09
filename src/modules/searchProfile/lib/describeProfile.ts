@@ -1,8 +1,9 @@
+import { joinList } from '@/shared/lib/joinList';
 import {
   CHANNEL_OPTIONS, POPULARITY_OPTIONS, PRICE_OPTIONS, SERVICE_OPTIONS, SIGNAL_OPTIONS,
 } from '../model/catalog';
 import { resolveSignals, type OnboardingDraft } from './onboardingDraft';
-import type { OnboardingStep, SignalWeight } from '../model/types';
+import type { OnboardingStep, PopularityLevel, SignalWeight } from '../model/types';
 
 export interface ProfileRow {
   label: string;
@@ -11,15 +12,10 @@ export interface ProfileRow {
 }
 
 /** A piece of the final summary sentence. Parts with a `step` link back to that step. */
-export interface SummaryPart {
+interface SummaryPart {
   text: string;
   step?: OnboardingStep;
   what?: string;
-}
-
-export function joinList(items: string[], word = 'and'): string {
-  if (items.length <= 1) return items[0] ?? '';
-  return `${items.slice(0, -1).join(', ')} ${word} ${items[items.length - 1]}`;
 }
 
 function serviceLabels(d: OnboardingDraft): string[] {
@@ -71,7 +67,7 @@ export function profileRows(d: OnboardingDraft, skipCount: number, showPopularit
 }
 
 function popularityPhrase(d: OnboardingDraft): string {
-  const has = (id: string) => d.popularity.some((p) => p === id);
+  const has = (level: PopularityLevel) => d.popularity.includes(level);
   let phrase: string;
   if (has('low') && has('medium') && has('high')) phrase = 'any number of reviews';
   else if (has('low') && has('medium')) phrase = 'not yet well known';

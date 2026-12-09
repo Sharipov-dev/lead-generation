@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import { parseSkipList } from '../lib/parseSkipList';
+import { inputClass } from '@/shared/ui/styles';
+import { countSkipListRows } from '../lib/countSkipListRows';
 import { FileIcon, UploadIcon } from './OnboardingIcons';
-import { FieldLabel, Hint, inputClass, outlineButtonClass } from './OnboardingControls';
+import { FieldLabel, Hint, outlineButtonClass } from './OnboardingControls';
 
 export interface SkipListDraft {
   /** Businesses already stored on the server. */
@@ -21,7 +22,7 @@ interface StepSkipListProps {
 export function StepSkipList({ skip, onChange, onSkip, disabled }: StepSkipListProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  const fileCount = skip.file ? parseSkipList(skip.file.text, 'csv').length : 0;
+  const fileCount = skip.file ? countSkipListRows(skip.file.text) : 0;
 
   async function readFile(file: File | undefined) {
     if (!file) return;
